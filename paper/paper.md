@@ -11,7 +11,7 @@ tags:
   - Morton encoding
 authors:
   - name: Mohsen Mirmehrabi
-    orcid: 0000-0000-0000-0000 # REPLACE WITH YOUR ORCID
+    orcid: 0009-0006-4438-0692 # REPLACE WITH YOUR ORCID
     corresponding: true
     affiliation: 1
   # Optional: uncomment if Dr. Motakef is a co-author
