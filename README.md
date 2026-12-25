@@ -168,235 +168,261 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 
 ## 4. Stage 1 — HU Segmentation & Connected Component Filtering (Python)
 
-1. **Purpose:** Raw clinical CT volumes store X-ray attenuation in Hounsfield Units (HU) containing air, fat, soft tissue, bone, and floating speckle noise. Thresholding followed by 3D connected component analysis isolates the true bone structure and removes isolated artifacts before meshing.
-2. **Theory:** The linear X-ray attenuation coefficient $\mu$ of each voxel is calibrated relative to water ($\mu_{\text{water}}$) and air ($\mu_{\text{air}}$):
+**1. Purpose:** Raw clinical CT volumes store X-ray attenuation in Hounsfield Units (HU) containing air, fat, soft tissue, bone, and floating speckle noise. Thresholding followed by 3D connected component analysis isolates the true bone structure and removes isolated artifacts before meshing.
 
-   ```math
-   \mathrm{HU} = 1000 \times \frac{\mu_{\text{tissue}} - \mu_{\text{water}}}{\mu_{\text{water}} - \mu_{\text{air}}}
-   ```
+**2. Theory:** The linear X-ray attenuation coefficient $\mu$ of each voxel is calibrated relative to water ($\mu_{\text{water}}$) and air ($\mu_{\text{air}}$):
 
-   Applying a lower (and optional upper) bound yields a binary occupancy mask $`M(i, j, k) \in \{0, 1\}`$:
+$$
+\mathrm{HU} = 1000 \times \frac{\mu_{\text{tissue}} - \mu_{\text{water}}}{\mu_{\text{water}} - \mu_{\text{air}}}
+$$
 
-   ```math
-   M(i, j, k) = \begin{cases} 1, & \tau_{\min} \le I(i, j, k) \le \tau_{\max} \\ 0, & \text{otherwise} \end{cases}
-   ```
+Applying a lower (and optional upper) bound yields a binary occupancy mask $`M(i, j, k) \in \{0, 1\}`$:
 
-   When `--otsu` is enabled, the threshold $\tau^*$ maximizes the between-class variance $\sigma_B^2(\tau)$ between background probability $p_0(\tau)$ and foreground probability $p_1(\tau) = 1 - p_0(\tau)$ with class means $\mu_0(\tau), \mu_1(\tau)$:
+$$
+M(i, j, k) = \begin{cases} 1, & \tau_{\min} \le I(i, j, k) \le \tau_{\max} \\ 0, & \text{otherwise} \end{cases}
+$$
 
-   ```math
-   \tau^* = \arg\max_{\tau} \; p_0(\tau)\,p_1(\tau)\left(\mu_0(\tau) - \mu_1(\tau)\right)^2
-   ```
+When `--otsu` is enabled, the threshold $\tau^*$ maximizes the between-class variance $\sigma_B^2(\tau)$ between background probability $p_0(\tau)$ and foreground probability $p_1(\tau) = 1 - p_0(\tau)$ with class means $\mu_0(\tau), \mu_1(\tau)$:
 
-   After binarization, 26-connected components $`\{C_r\}`$ are labeled (a voxel connects to neighbors sharing any face, edge, or corner in the $3 \times 3 \times 3$ neighborhood). Each component's physical volume is evaluated using the single-voxel volume $V_{\text{vox}} = \Delta x\,\Delta y\,\Delta z$ ($\mathrm{mm}^3$):
+$$
+\tau^* = \arg\max_{\tau} \; p_0(\tau)\,p_1(\tau)\left(\mu_0(\tau) - \mu_1(\tau)\right)^2
+$$
 
-   ```math
-   \text{Keep } C_r \iff |C_r| \cdot V_{\text{vox}} \ge V_{\min}
-   ```
+After binarization, 26-connected components $`\{C_r\}`$ are labeled (a voxel connects to neighbors sharing any face, edge, or corner in the $3 \times 3 \times 3$ neighborhood). Each component's physical volume is evaluated using the single-voxel volume $V_{\text{vox}} = \Delta x\,\Delta y\,\Delta z$ ($\mathrm{mm}^3$):
 
-   ![Hounsfield Unit attenuation scale for CT segmentation](docs/images/method_hu_thresholding.png)
+$$
+\text{Keep } C_r \iff |C_r| \cdot V_{\text{vox}} \ge V_{\min}
+$$
 
-   *Fig. 3: Standard Hounsfield Unit (HU) attenuation scale showing physical separation between air (`-1,000 HU`), fat (`-100 HU`), water (`0 HU`), soft tissue (`+20` to `+100 HU`), and dense bone (`~+1,000 HU`).*
+![Hounsfield Unit attenuation scale for CT segmentation](docs/images/method_hu_thresholding.png)
 
-   ![3D connected component labeling concept](docs/images/method_connected_components.jpg)
+*Fig. 3: Standard Hounsfield Unit (HU) attenuation scale showing physical separation between air (`-1,000 HU`), fat (`-100 HU`), water (`0 HU`), soft tissue (`+20` to `+100 HU`), and dense bone (`~+1,000 HU`).*
 
-   *Fig. 4: Connected component labeling isolates the primary anatomical bone mass and filters disconnected noise clusters and small floating speckle voxels.*
+![3D connected component labeling concept](docs/images/method_connected_components.jpg)
 
-3. **Implementation:** Implemented in `load_nifti_volume` and `build_bone_mask` inside `python_ct_to_stl/bone_to_stl.py`. Reads NIfTI `sform`/`qform` affine and converts `meter`/`mm`/`micron` `pixdim` units to millimeters.
-4. **Parameters:** Sample run (`Elbow_Joint_Region_CT_bone_metadata.json`): `hu_min = 200.0`, `min_component_mm3 = 10.34` (`29` voxels), `components_total = 14`, `components_kept = 1`, `components_removed = 13` (`67` voxels), `hole_filled_voxels = 872`.
-5. **Assumptions:** Automated HU thresholds are convenience starting points, not clinically validated decisions; FOV-clipped masks are closed with 1-voxel zero padding and flagged (`mask_touches_fov_border = true`).
-6. **Results:** Reduced `277,594` raw bone voxels to `277,527` clean voxels across the single main elbow joint component.
+*Fig. 4: Connected component labeling isolates the primary anatomical bone mass and filters disconnected noise clusters and small floating speckle voxels.*
+
+**3. Implementation:** Implemented in `load_nifti_volume` and `build_bone_mask` inside `python_ct_to_stl/bone_to_stl.py`. Reads NIfTI `sform`/`qform` affine and converts `meter`/`mm`/`micron` `pixdim` units to millimeters.
+
+**4. Parameters:** Sample run (`Elbow_Joint_Region_CT_bone_metadata.json`): `hu_min = 200.0`, `min_component_mm3 = 10.34` (`29` voxels), `components_total = 14`, `components_kept = 1`, `components_removed = 13` (`67` voxels), `hole_filled_voxels = 872`.
+
+**5. Assumptions:** Automated HU thresholds are convenience starting points, not clinically validated decisions; FOV-clipped masks are closed with 1-voxel zero padding and flagged (`mask_touches_fov_border = true`).
+
+**6. Results:** Reduced `277,594` raw bone voxels to `277,527` clean voxels across the single main elbow joint component.
 
 ---
 
 ## 5. Stage 1 — Affine-Aware Marching Cubes, Smoothing & STL Audit (Python)
 
-1. **Purpose:** Applying voxel spacing inside Marching Cubes and again via the affine matrix distorts anisotropic CT scans. Independent binary re-import verification catches corrupt headers, inverted winding, or non-manifold edges before MATLAB runs.
-2. **Theory:** Marching Cubes scans every $2 \times 2 \times 2$ voxel cube (8 corners $\Rightarrow 2^8 = 256$ topological states, reduced by symmetry to 23 canonical cases). For each active cube edge $(a, b)$ crossing the isovalue $I_{\text{iso}} = 0.5$, the surface vertex position is linearly interpolated:
+**1. Purpose:** Applying voxel spacing inside Marching Cubes and again via the affine matrix distorts anisotropic CT scans. Independent binary re-import verification catches corrupt headers, inverted winding, or non-manifold edges before MATLAB runs.
 
-   ```math
-   \mathbf{v} = \mathbf{v}_a + \frac{I_{\text{iso}} - I_a}{I_b - I_a}\left(\mathbf{v}_b - \mathbf{v}_a\right)
-   ```
+**2. Theory:** Marching Cubes scans every $2 \times 2 \times 2$ voxel cube (8 corners $\Rightarrow 2^8 = 256$ topological states, reduced by symmetry to 23 canonical cases). For each active cube edge $(a, b)$ crossing the isovalue $I_{\text{iso}} = 0.5$, the surface vertex position is linearly interpolated:
 
-   Extraction runs on the 1-voxel zero-padded mask in **index space**, and each vertex $\mathbf{v}_{\text{idx}}$ is transformed into physical patient RAS coordinates (mm) via the NIfTI affine matrix $\mathbf{A}$ so spacing is applied **exactly once**:
+$$
+\mathbf{v} = \mathbf{v}_a + \frac{I_{\text{iso}} - I_a}{I_b - I_a}\left(\mathbf{v}_b - \mathbf{v}_a\right)
+$$
 
-   ```math
-   \mathbf{p} = \mathbf{A}_{1:3, 1:3}\left(\mathbf{v}_{\text{idx}} - \mathbf{p}_{\text{pad}}\right) + \mathbf{A}_{1:3, 4}
-   ```
+Extraction runs on the 1-voxel zero-padded mask in **index space**, and each vertex $\mathbf{v}_{\text{idx}}$ is transformed into physical patient RAS coordinates (mm) via the NIfTI affine matrix $\mathbf{A}$ so spacing is applied **exactly once**:
 
-   Optional **Taubin smoothing** alternates a positive shrink step ($\lambda > 0$) and a negative inflation step ($\mu < -\lambda$) to attenuate voxel stair-stepping without the volume shrinkage of plain Laplacian smoothing:
+$$
+\mathbf{p} = \mathbf{A}_{1:3, 1:3}\left(\mathbf{v}_{\text{idx}} - \mathbf{p}_{\text{pad}}\right) + \mathbf{A}_{1:3, 4}
+$$
 
-   ```math
-   \mathbf{p}' = \mathbf{p} + \lambda\,\mathcal{L}(\mathbf{p}), \qquad \mathbf{p}'' = \mathbf{p}' + \mu\,\mathcal{L}(\mathbf{p}')
-   ```
+Optional **Taubin smoothing** alternates a positive shrink step ($\lambda > 0$) and a negative inflation step ($\mu < -\lambda$) to attenuate voxel stair-stepping without the volume shrinkage of plain Laplacian smoothing:
 
-   Outward CCW triangle winding is verified and enforced via the signed enclosed volume (Divergence Theorem sum over all triangles $t$):
+$$
+\mathbf{p}' = \mathbf{p} + \lambda\,\mathcal{L}(\mathbf{p}), \qquad \mathbf{p}'' = \mathbf{p}' + \mu\,\mathcal{L}(\mathbf{p}')
+$$
 
-   ```math
-   V_{\text{signed}} = \frac{1}{6} \sum_{t=1}^{F} \mathbf{p}_{1,t} \cdot \left(\mathbf{p}_{2,t} \times \mathbf{p}_{3,t}\right) > 0
-   ```
+Outward CCW triangle winding is verified and enforced via the signed enclosed volume (Divergence Theorem sum over all triangles $t$):
 
-   ![Marching Cubes canonical edge-crossing configurations](docs/images/method_marching_cubes.png)
+$$
+V_{\text{signed}} = \frac{1}{6} \sum_{t=1}^{F} \mathbf{p}_{1,t} \cdot \left(\mathbf{p}_{2,t} \times \mathbf{p}_{3,t}\right) > 0
+$$
 
-   *Fig. 5: Canonical Marching Cubes cube configurations (`C0`–`C22`) used to convert scalar 3D grid corners into continuous triangular isosurface facets.*
+![Marching Cubes canonical edge-crossing configurations](docs/images/method_marching_cubes.png)
 
-   | Elbow Bone Full Wireframe Mesh | Zoomed Triangular Surface Detail |
-   | :---: | :---: |
-   | ![Full elbow bone STL wireframe mesh](docs/images/stage_elbow_stl_wireframe.png) | ![Zoomed triangular mesh detail](docs/images/stage_elbow_stl_zoom.png) |
+*Fig. 5: Canonical Marching Cubes cube configurations (`C0`–`C22`) used to convert scalar 3D grid corners into continuous triangular isosurface facets.*
 
-   *Fig. 6: Stage 1 output mesh `Elbow_Joint_Region_CT_bone.stl` (`125,191` vertices, `251,502` triangles, `watertight = true`): (left) full joint wireframe and (right) zoomed facet topology showing smooth, non-degenerate triangles.*
+| Elbow Bone Full Wireframe Mesh | Zoomed Triangular Surface Detail |
+| :---: | :---: |
+| ![Full elbow bone STL wireframe mesh](docs/images/stage_elbow_stl_wireframe.png) | ![Zoomed triangular mesh detail](docs/images/stage_elbow_stl_zoom.png) |
 
-3. **Implementation:** Implemented in `extract_mesh_index_space`, `audit_mesh`, and `write_binary_stl` in `python_ct_to_stl/bone_to_stl.py`. Smoothing uses `trimesh` with $\lambda = 0.5, \nu = 0.53$. A standalone NumPy-only parser re-reads the written binary STL to verify exact file size ($84 + 50F$ bytes), triangle count, finiteness, bounds match, and edge manifoldness.
-4. **Parameters:** Sample run: `iso_level = 0.5`, `zero_padding_voxels = 1`, `taubin_iterations = 1`.
-5. **Assumptions:** `float32` binary STL coordinates preserve sub-micron precision for typical CT bounding boxes.
-6. **Results:** Produced `Elbow_Joint_Region_CT_bone.stl` (`12,575,184` bytes, `boundary_edges = 0`, `non_manifold_edges = 0`, `degenerate_faces = 0`, `watertight = true`, `bounds_match_source_mesh = true`, `signed_volume_mm3 = 99,360.89`, `surface_area_mm2 = 40,378.89`).
+*Fig. 6: Stage 1 output mesh `Elbow_Joint_Region_CT_bone.stl` (`125,191` vertices, `251,502` triangles, `watertight = true`): (left) full joint wireframe and (right) zoomed facet topology showing smooth, non-degenerate triangles.*
+
+**3. Implementation:** Implemented in `extract_mesh_index_space`, `audit_mesh`, and `write_binary_stl` in `python_ct_to_stl/bone_to_stl.py`. Smoothing uses `trimesh` with $\lambda = 0.5, \nu = 0.53$. A standalone NumPy-only parser re-reads the written binary STL to verify exact file size ($84 + 50F$ bytes), triangle count, finiteness, bounds match, and edge manifoldness.
+
+**4. Parameters:** Sample run: `iso_level = 0.5`, `zero_padding_voxels = 1`, `taubin_iterations = 1`.
+
+**5. Assumptions:** `float32` binary STL coordinates preserve sub-micron precision for typical CT bounding boxes.
+
+**6. Results:** Produced `Elbow_Joint_Region_CT_bone.stl` (`12,575,184` bytes, `boundary_edges = 0`, `non_manifold_edges = 0`, `degenerate_faces = 0`, `watertight = true`, `bounds_match_source_mesh = true`, `signed_volume_mm3 = 99,360.89`, `surface_area_mm2 = 40,378.89`).
 
 ---
 
 ## 6. Stage 2 — Three-State Occupancy, Morton Keys & Pointerless Hash Table (MATLAB)
 
-1. **Purpose:** Dense $N^3$ voxel grids scale cubically in memory. Combining 3-state adaptive occupancy with a pointerless Morton-keyed hash table enables $\mathcal{O}(1)$ average-case neighbor lookup up to depth $L = 10$ ($1024^3$ equivalent grid) without allocating 8 child pointers per internal node.
-2. **Theory:** Every octree node carries one of three mutually exclusive occupancy states (Tatarchenko et al., 2017):
-   - **`EMPTY (0)`**: No triangle intersects the cell; its center lies outside the solid.
-   - **`FILLED (1)`**: No triangle intersects the cell; its center lies inside the solid (homogeneous interior — **not subdivided further**).
-   - **`MIXED (2)`**: At least one triangle intersects the cell; recursively split into 8 octants until reaching maximum depth $L$.
+**1. Purpose:** Dense $N^3$ voxel grids scale cubically in memory. Combining 3-state adaptive occupancy with a pointerless Morton-keyed hash table enables $\mathcal{O}(1)$ average-case neighbor lookup up to depth $L = 10$ ($1024^3$ equivalent grid) without allocating 8 child pointers per internal node.
 
-   ![Three-state octree cell classification](docs/images/method_three_states.png)
+**2. Theory:** Every octree node carries one of three mutually exclusive occupancy states (Tatarchenko et al., 2017):
 
-   *Fig. 7: Three-state occupancy classification (`EMPTY = 0`, `FILLED = 1`, `MIXED = 2`). Only boundary-intersecting `MIXED` cells require further subdivision down to target depth $L$.*
+- **`EMPTY (0)`**: No triangle intersects the cell; its center lies outside the solid.
+- **`FILLED (1)`**: No triangle intersects the cell; its center lies inside the solid (homogeneous interior — **not subdivided further**).
+- **`MIXED (2)`**: At least one triangle intersects the cell; recursively split into 8 octants until reaching maximum depth $L$.
 
-   Integer cell coordinates $(i, j, k) \in [0, 2^d - 1]^3$ at depth $d$ are bit-interleaved into a 3D Morton Z-order code:
+![Three-state octree cell classification](docs/images/method_three_states.png)
 
-   ```math
-   m(i, j, k) = \sum_{b=0}^{d-1} \left( x_b \, 2^{3b} + y_b \, 2^{3b+1} + z_b \, 2^{3b+2} \right), \quad x_b = \lfloor i / 2^b \rfloor \bmod 2, \quad y_b = \lfloor j / 2^b \rfloor \bmod 2, \quad z_b = \lfloor k / 2^b \rfloor \bmod 2
-   ```
+*Fig. 7: Three-state occupancy classification (`EMPTY = 0`, `FILLED = 1`, `MIXED = 2`). Only boundary-intersecting `MIXED` cells require further subdivision down to target depth $L$.*
 
-   Each node is uniquely indexed by a 64-bit composite key packing depth $d$ into bits `56..63` and Morton code $m$ into bits `0..55`:
+Integer cell coordinates $(i, j, k) \in [0, 2^d - 1]^3$ at depth $d$ are bit-interleaved into a 3D Morton Z-order code:
 
-   ```math
-   K(d, m) = \left( d \ll 56 \right) \mid m
-   ```
+$$
+m(i, j, k) = \sum_{b=0}^{d-1} \left( x_b \, 2^{3b} + y_b \, 2^{3b+1} + z_b \, 2^{3b+2} \right), \quad x_b = \lfloor i / 2^b \rfloor \bmod 2, \quad y_b = \lfloor j / 2^b \rfloor \bmod 2, \quad z_b = \lfloor k / 2^b \rfloor \bmod 2
+$$
 
-   Since each level adds 3 bits, 56 payload bits support depths up to $L = 18$ (equivalent to $262{,}144^3$ virtual voxels).
+Each node is uniquely indexed by a 64-bit composite key packing depth $d$ into bits `56..63` and Morton code $m$ into bits `0..55`:
 
-   ![64-bit Morton location key bit layout](docs/images/method_morton_64bit_key.png)
+$$
+K(d, m) = \left( d \ll 56 \right) \mid m
+$$
 
-   *Fig. 8: Bit layout of the 64-bit composite hash-table location key `K(d, m) = (uint64(depth) << 56) | uint64(mortonCode)` enabling constant-time $\mathcal{O}(1)$ neighbor addressing.*
+Since each level adds 3 bits, 56 payload bits support depths up to $L = 18$ (equivalent to $262{,}144^3$ virtual voxels).
 
-3. **Implementation:** `makeLocationKey`, `encodeMorton3DVec`, `populateOctalCodes`, and `finalizeTreeRepresentation` in `matlab_octree/octree.m`. In `compactTree = 'auto'`, when `numNodes > 500,000`, legacy struct arrays and Gargantini base-8 octal strings are omitted in favor of contiguous columnar Struct-of-Arrays (SoA) fields.
-4. **Parameters:** Depth range $d \in [1, 10]$ (default `8`); power-of-2 resolutions map via `round(log2(userDepth))`.
-5. **Assumptions:** Indices remain within $[0, 2^d - 1]$.
-6. **Results:** Verified at depth 10 (`3,551,500` leaves vs. `1,073,741,824` dense voxels, `99.67%` reduction) and verified for SoA equivalence in `TestOctree.testDepthTenParsingAndCompactSoAEquivalence`.
+![64-bit Morton location key bit layout](docs/images/method_morton_64bit_key.png)
+
+*Fig. 8: Bit layout of the 64-bit composite hash-table location key `K(d, m) = (uint64(depth) << 56) | uint64(mortonCode)` enabling constant-time $\mathcal{O}(1)$ neighbor addressing.*
+
+**3. Implementation:** `makeLocationKey`, `encodeMorton3DVec`, `populateOctalCodes`, and `finalizeTreeRepresentation` in `matlab_octree/octree.m`. In `compactTree = 'auto'`, when `numNodes > 500,000`, legacy struct arrays and Gargantini base-8 octal strings are omitted in favor of contiguous columnar Struct-of-Arrays (SoA) fields.
+
+**4. Parameters:** Depth range $d \in [1, 10]$ (default `8`); power-of-2 resolutions map via `round(log2(userDepth))`.
+
+**5. Assumptions:** Indices remain within $[0, 2^d - 1]$.
+
+**6. Results:** Verified at depth 10 (`3,551,500` leaves vs. `1,073,741,824` dense voxels, `99.67%` reduction) and verified for SoA equivalence in `TestOctree.testDepthTenParsingAndCompactSoAEquivalence`.
 
 ---
 
 ## 7. Stage 2 — 13-Axis SAT Overlap & Clipped Area-Weighted Normals (MATLAB)
 
-1. **Purpose:** Cheap AABB-vs-AABB overlap tests produce false-positive `MIXED` boundary cells near skewed triangles and corners, inflating tree size and blunting thin features. Similarly, averaging unclipped triangle normals inside a cell biases orientation toward huge grazing triangles that barely touch a corner.
-2. **Theory:** Following Akenine-Möller (2001), translate triangle vertices relative to the cell center: $\mathbf{u}_k = \mathbf{v}_k - \mathbf{c}$ ($k = 0, 1, 2$), with edges $\mathbf{f}_0 = \mathbf{u}_1 - \mathbf{u}_0$, $\mathbf{f}_1 = \mathbf{u}_2 - \mathbf{u}_1$, $\mathbf{f}_2 = \mathbf{u}_0 - \mathbf{u}_2$, and box half-size $h$. By the Separating Axis Theorem (SAT), the triangle and axis-aligned cube overlap **if and only if** no separating axis exists among all **13 candidate axes**:
-   - **3 cube face normals:** $\mathbf{e}_x = (1,0,0)$, $\mathbf{e}_y = (0,1,0)$, $\mathbf{e}_z = (0,0,1)$
-   - **1 triangle plane normal:** $\mathbf{n} = \mathbf{f}_0 \times \mathbf{f}_1$
-   - **9 cross-product edge axes:** $\mathbf{a}_{ij} = \mathbf{e}_i \times \mathbf{f}_j$ for $`i \in \{x,y,z\}`$, $`j \in \{0,1,2\}`$
+**1. Purpose:** Cheap AABB-vs-AABB overlap tests produce false-positive `MIXED` boundary cells near skewed triangles and corners, inflating tree size and blunting thin features. Similarly, averaging unclipped triangle normals inside a cell biases orientation toward huge grazing triangles that barely touch a corner.
 
-   For any candidate axis $\mathbf{a}$, compute the cube's projected half-radius $r$ and require interval overlap within tolerance $\varepsilon$:
+**2. Theory:** Following Akenine-Möller (2001), translate triangle vertices relative to the cell center: $\mathbf{u}_k = \mathbf{v}_k - \mathbf{c}$ ($k = 0, 1, 2$), with edges $\mathbf{f}_0 = \mathbf{u}_1 - \mathbf{u}_0$, $\mathbf{f}_1 = \mathbf{u}_2 - \mathbf{u}_1$, $\mathbf{f}_2 = \mathbf{u}_0 - \mathbf{u}_2$, and box half-size $h$. By the Separating Axis Theorem (SAT), the triangle and axis-aligned cube overlap **if and only if** no separating axis exists among all **13 candidate axes**:
 
-   ```math
-   r = h \left( |a_x| + |a_y| + |a_z| \right), \qquad \min_{k} (\mathbf{a} \cdot \mathbf{u}_k) \le r + \varepsilon \;\land\; \max_{k} (\mathbf{a} \cdot \mathbf{u}_k) \ge -(r + \varepsilon)
-   ```
+- **3 cube face normals:** $\mathbf{e}_x = (1,0,0)$, $\mathbf{e}_y = (0,1,0)$, $\mathbf{e}_z = (0,0,1)$
+- **1 triangle plane normal:** $\mathbf{n} = \mathbf{f}_0 \times \mathbf{f}_1$
+- **9 cross-product edge axes:** $\mathbf{a}_{ij} = \mathbf{e}_i \times \mathbf{f}_j$ for $`i \in \{x,y,z\}`$, $`j \in \{0,1,2\}`$
 
-   | Naive AABB Test (False Positive) | Exact 13-Axis SAT Test (Separated) |
-   | :---: | :---: |
-   | ![AABB false positive diagram](docs/images/method_aabb_false_positive.png) | ![13-axis SAT exact separation diagram](docs/images/method_sat_13axis_a.png) |
+For any candidate axis $\mathbf{a}$, compute the cube's projected half-radius $r$ and require interval overlap within tolerance $\varepsilon$:
 
-   *Fig. 9: Comparison of (left) a naive AABB overlap check producing a false-positive collision near a diagonal triangle edge and (right) the exact 13-axis SAT identifying a separating axis and correctly rejecting the intersection.*
+$$
+r = h \left( |a_x| + |a_y| + |a_z| \right), \qquad \min_{k} (\mathbf{a} \cdot \mathbf{u}_k) \le r + \varepsilon \;\land\; \max_{k} (\mathbf{a} \cdot \mathbf{u}_k) \ge -(r + \varepsilon)
+$$
 
-   For every confirmed intersecting triangle inside a `MIXED` leaf, the triangle is clipped against all 6 cell half-spaces using **Sutherland-Hodgman polygon clipping**, producing a convex clipped polygon with vertices $\mathbf{q}_1, \dots, \mathbf{q}_m$. Its clipped area $A_t^{\text{clip}}$ is obtained via fan triangulation:
+| Naive AABB Test (False Positive) | Exact 13-Axis SAT Test (Separated) |
+| :---: | :---: |
+| ![AABB false positive diagram](docs/images/method_aabb_false_positive.png) | ![13-axis SAT exact separation diagram](docs/images/method_sat_13axis_a.png) |
 
-   ```math
-   A_t^{\text{clip}} = \frac{1}{2} \sum_{j=2}^{m-1} \left\| (\mathbf{q}_j - \mathbf{q}_1) \times (\mathbf{q}_{j+1} - \mathbf{q}_1) \right\|_2
-   ```
+*Fig. 9: Comparison of (left) a naive AABB overlap check producing a false-positive collision near a diagonal triangle edge and (right) the exact 13-axis SAT identifying a separating axis and correctly rejecting the intersection.*
 
-   The local cell surface normal is then weighted strictly by the clipped area actually residing **inside** the cell:
+For every confirmed intersecting triangle inside a `MIXED` leaf, the triangle is clipped against all 6 cell half-spaces using **Sutherland-Hodgman polygon clipping**, producing a convex clipped polygon with vertices $\mathbf{q}_1, \dots, \mathbf{q}_m$. Its clipped area $A_t^{\text{clip}}$ is obtained via fan triangulation:
 
-   ```math
-   \bar{\mathbf{n}} = \frac{\sum_t A_t^{\text{clip}} \, \mathbf{n}_t}{\left\| \sum_t A_t^{\text{clip}} \, \mathbf{n}_t \right\|_2}
-   ```
+$$
+A_t^{\text{clip}} = \frac{1}{2} \sum_{j=2}^{m-1} \left\| (\mathbf{q}_j - \mathbf{q}_1) \times (\mathbf{q}_{j+1} - \mathbf{q}_1) \right\|_2
+$$
 
-   ![Sutherland-Hodgman triangle clipping inside an octree cell](docs/images/method_polygon_clipping.png)
+The local cell surface normal is then weighted strictly by the clipped area actually residing **inside** the cell:
 
-   *Fig. 10: Sutherland-Hodgman polygon clipping removes the portions of an intersecting triangle outside the octree cell so only the shaded interior polygon contributes to the cell's area-weighted surface normal.*
+$$
+\bar{\mathbf{n}} = \frac{\sum_t A_t^{\text{clip}} \, \mathbf{n}_t}{\left\| \sum_t A_t^{\text{clip}} \, \mathbf{n}_t \right\|_2}
+$$
 
-3. **Implementation:** `intersectBoxTrianglesSAT`, `computeAreaWeightedNormal`, `computeClippedTriangleArea`, and `clipPolygonHalfSpace` in `matlab_octree/octree.m`.
-4. **Parameters:** Numerical tolerance `tol = 1e-12` (mm).
-5. **Assumptions:** Input triangles are finite and non-degenerate.
-6. **Results:** Verified by `testThirteenAxisSATRejectsCornerFalsePositive` and `testClippedAreaNormalPreventsHugeGrazingTriangleBias` in `TestOctree.m`.
+![Sutherland-Hodgman triangle clipping inside an octree cell](docs/images/method_polygon_clipping.png)
+
+*Fig. 10: Sutherland-Hodgman polygon clipping removes the portions of an intersecting triangle outside the octree cell so only the shaded interior polygon contributes to the cell's area-weighted surface normal.*
+
+**3. Implementation:** `intersectBoxTrianglesSAT`, `computeAreaWeightedNormal`, `computeClippedTriangleArea`, and `clipPolygonHalfSpace` in `matlab_octree/octree.m`.
+
+**4. Parameters:** Numerical tolerance `tol = 1e-12` (mm).
+
+**5. Assumptions:** Input triangles are finite and non-degenerate.
+
+**6. Results:** Verified by `testThirteenAxisSATRejectsCornerFalsePositive` and `testClippedAreaNormalPreventsHugeGrazingTriangleBias` in `TestOctree.m`.
 
 ---
 
 ## 8. Stage 2 — Ray Parity, GWN & Full 26-Neighbor 2:1 Balancing (MATLAB)
 
-1. **Purpose:** Non-intersecting cells must be reliably classified as `FILLED` (interior) or `EMPTY` (exterior), and adjacent leaves across all 26 neighbor directions must differ by at most 1 refinement level to prevent abrupt element-size jumps and solver instability.
-2. **Theory:** For **watertight** meshes, vertical ray parity (`insideTestByRayParity`) casts rays along $+Z$ and counts odd/even crossings. For **open or non-watertight** meshes where parity breaks, the **Generalized Winding Number** (Jacobson et al., 2013) sums the signed solid angle $\Omega_t(\mathbf{q})$ of every triangle via the Van Oosterom-Strackee formula:
+**1. Purpose:** Non-intersecting cells must be reliably classified as `FILLED` (interior) or `EMPTY` (exterior), and adjacent leaves across all 26 neighbor directions must differ by at most 1 refinement level to prevent abrupt element-size jumps and solver instability.
 
-   ```math
-   w(\mathbf{q}) = \frac{1}{4\pi} \sum_{t=1}^{F} 2 \, \mathrm{atan2}\!\left( \det[\mathbf{a}_t, \mathbf{b}_t, \mathbf{c}_t], \; \|\mathbf{a}_t\|\|\mathbf{b}_t\|\|\mathbf{c}_t\| + (\mathbf{a}_t \cdot \mathbf{b}_t)\|\mathbf{c}_t\| + (\mathbf{b}_t \cdot \mathbf{c}_t)\|\mathbf{a}_t\| + (\mathbf{c}_t \cdot \mathbf{a}_t)\|\mathbf{b}_t\| \right)
-   ```
+**2. Theory:** For **watertight** meshes, vertical ray parity (`insideTestByRayParity`) casts rays along $+Z$ and counts odd/even crossings. For **open or non-watertight** meshes where parity breaks, the **Generalized Winding Number** (Jacobson et al., 2013) sums the signed solid angle $\Omega_t(\mathbf{q})$ of every triangle via the Van Oosterom-Strackee formula:
 
-   where $\mathbf{a}_t = \mathbf{v}_{1,t} - \mathbf{q}$, $\mathbf{b}_t = \mathbf{v}_{2,t} - \mathbf{q}$, $\mathbf{c}_t = \mathbf{v}_{3,t} - \mathbf{q}$. A query point is classified interior when $w(\mathbf{q}) > 0.5$ (for consistently outward-oriented meshes), smoothly varying between `0` (outside) and `1` (inside) across tiny holes or cracks.
+$$
+w(\mathbf{q}) = \frac{1}{4\pi} \sum_{t=1}^{F} 2 \, \mathrm{atan2}\!\left( \det[\mathbf{a}_t, \mathbf{b}_t, \mathbf{c}_t], \; \|\mathbf{a}_t\|\|\mathbf{b}_t\|\|\mathbf{c}_t\| + (\mathbf{a}_t \cdot \mathbf{b}_t)\|\mathbf{c}_t\| + (\mathbf{b}_t \cdot \mathbf{c}_t)\|\mathbf{a}_t\| + (\mathbf{c}_t \cdot \mathbf{a}_t)\|\mathbf{b}_t\| \right)
+$$
 
-   Following Bern & Plassmann (2000), **full 26-neighborhood 2:1 balancing** checks every neighbor sharing a face (6), edge (12), or corner (8), enforcing:
+where $\mathbf{a}_t = \mathbf{v}_{1,t} - \mathbf{q}$, $\mathbf{b}_t = \mathbf{v}_{2,t} - \mathbf{q}$, $\mathbf{c}_t = \mathbf{v}_{3,t} - \mathbf{q}$. A query point is classified interior when $w(\mathbf{q}) > 0.5$ (for consistently outward-oriented meshes), smoothly varying between `0` (outside) and `1` (inside) across tiny holes or cracks.
 
-   ```math
-   |d_a - d_b| \le 1
-   ```
+Following Bern & Plassmann (2000), **full 26-neighborhood 2:1 balancing** checks every neighbor sharing a face (6), edge (12), or corner (8), enforcing:
 
-   Whenever a coarse leaf satisfies $d_{\text{nbr}} \le d - 2$, it is subdivided into 8 children at depth $d_{\text{nbr}} + 1$, propagating recursively until zero violations remain.
+$$
+|d_a - d_b| \le 1
+$$
 
-   ![4:1 balance violation vs 2:1 balanced octree](docs/images/method_2to1_balance.png)
+Whenever a coarse leaf satisfies $d_{\text{nbr}} \le d - 2$, it is subdivided into 8 children at depth $d_{\text{nbr}} + 1$, propagating recursively until zero violations remain.
 
-   *Fig. 11: Comparison of an unbalanced `4:1` level jump (left, violating $|d_a - d_b| \le 1$) and a properly subdivided `2:1` balanced transition (right).*
+![4:1 balance violation vs 2:1 balanced octree](docs/images/method_2to1_balance.png)
 
-3. **Implementation:** `isPointInsideSolid`, `insideTestByRayParity`, `computeGeneralizedWindingNumber`, `computeAcceleratedWindingNumber`, `balanceOctree2to1`, and `verifyOctree2to1Balance` in `matlab_octree/octree.m`.
-4. **Parameters:** Winding degeneracy threshold `1e-14`; interior threshold `w > 0.5`; chunked matrix sizing to cap peak memory.
-5. **Assumptions:** Consistent outward CCW winding on reference meshes.
-6. **Results:** Verified by `testGeneralizedWindingNumberAvoidsRayEdgeDegeneracy`, `testThinWalledHollowShellWindingNumberStability`, and `testFull26NeighborTwoToOneBalancing`, plus `0` violations across `95,194` (depth 8) and `522,502` (depth 10) touching cross-section pairs.
+*Fig. 11: Comparison of an unbalanced `4:1` level jump (left, violating $|d_a - d_b| \le 1$) and a properly subdivided `2:1` balanced transition (right).*
+
+**3. Implementation:** `isPointInsideSolid`, `insideTestByRayParity`, `computeGeneralizedWindingNumber`, `computeAcceleratedWindingNumber`, `balanceOctree2to1`, and `verifyOctree2to1Balance` in `matlab_octree/octree.m`.
+
+**4. Parameters:** Winding degeneracy threshold `1e-14`; interior threshold `w > 0.5`; chunked matrix sizing to cap peak memory.
+
+**5. Assumptions:** Consistent outward CCW winding on reference meshes.
+
+**6. Results:** Verified by `testGeneralizedWindingNumberAvoidsRayEdgeDegeneracy`, `testThinWalledHollowShellWindingNumberStability`, and `testFull26NeighborTwoToOneBalancing`, plus `0` violations across `95,194` (depth 8) and `522,502` (depth 10) touching cross-section pairs.
 
 ---
 
 ## 9. Stage 2 — Y-Slab Streaming Validation & Surface Distance Metrics (MATLAB)
 
-1. **Purpose:** Volumetric overlap metrics alone cannot detect small surface bumps or depressions. Conversely, allocating a full $1024^3$ dense grid exhausts workstation RAM. Y-slab streaming evaluates exact volumetric counts and extracts exposed octree boundary quads in memory-bounded slices, then measures true BVH-accelerated point-to-triangle distances.
-2. **Theory:** Given binary octree occupancy $O$ and ground-truth occupancy $G$ over $N^3$ equivalent voxels (`TP`, `FP`, `FN`, `TN`):
+**1. Purpose:** Volumetric overlap metrics alone cannot detect small surface bumps or depressions. Conversely, allocating a full $1024^3$ dense grid exhausts workstation RAM. Y-slab streaming evaluates exact volumetric counts and extracts exposed octree boundary quads in memory-bounded slices, then measures true BVH-accelerated point-to-triangle distances.
 
-   ```math
-   \mathrm{IoU} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}, \qquad \mathrm{Dice} = \frac{2\,\mathrm{TP}}{2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}
-   ```
+**2. Theory:** Given binary octree occupancy $O$ and ground-truth occupancy $G$ over $N^3$ equivalent voxels (`TP`, `FP`, `FN`, `TN`):
 
-   ```math
-   \mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}, \qquad \mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}}
-   ```
+$$
+\mathrm{IoU} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}, \qquad \mathrm{Dice} = \frac{2\,\mathrm{TP}}{2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}
+$$
 
-   Leaf compression efficiency relative to the dense grid is:
+$$
+\mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}, \qquad \mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}}
+$$
 
-   ```math
-   R_{\text{leaf}} = \left(1 - \frac{N_{\text{leaves}}}{N^3}\right) \times 100\%
-   ```
+Leaf compression efficiency relative to the dense grid is:
 
-   Surface fidelity between the extracted octree boundary mesh $\partial O$ and the reference mesh $\mathcal{M}$ is evaluated symmetrically using exact point-to-triangle distance $d(\mathbf{p}, \mathcal{M})$:
+$$
+R_{\text{leaf}} = \left(1 - \frac{N_{\text{leaves}}}{N^3}\right) \times 100\%
+$$
 
-   ```math
-   d_{\text{Chamfer}}(\partial O, \mathcal{M}) = \frac{1}{2|\partial O|} \sum_{\mathbf{p} \in \partial O} d(\mathbf{p}, \mathcal{M}) + \frac{1}{2|\mathcal{M}|} \sum_{\mathbf{q} \in \mathcal{M}} d(\mathbf{q}, \partial O)
-   ```
+Surface fidelity between the extracted octree boundary mesh $\partial O$ and the reference mesh $\mathcal{M}$ is evaluated symmetrically using exact point-to-triangle distance $d(\mathbf{p}, \mathcal{M})$:
 
-   ```math
-   d_{\text{Hausdorff}}(\partial O, \mathcal{M}) = \max\!\left( \max_{\mathbf{p} \in \partial O} d(\mathbf{p}, \mathcal{M}), \; \max_{\mathbf{q} \in \mathcal{M}} d(\mathbf{q}, \partial O) \right)
-   ```
+$$
+d_{\text{Chamfer}}(\partial O, \mathcal{M}) = \frac{1}{2|\partial O|} \sum_{\mathbf{p} \in \partial O} d(\mathbf{p}, \mathcal{M}) + \frac{1}{2|\mathcal{M}|} \sum_{\mathbf{q} \in \mathcal{M}} d(\mathbf{q}, \partial O)
+$$
 
-   For root cube edge width $W_0$, the leaf edge length at depth $l$ is $h_l = W_0 / 2^l$, so expected mean boundary quantization error scales as $\mathcal{O}(h_l)$ with theoretical reference slope $\frac{1}{2} h_l$.
+$$
+d_{\text{Hausdorff}}(\partial O, \mathcal{M}) = \max\!\left( \max_{\mathbf{p} \in \partial O} d(\mathbf{p}, \mathcal{M}), \; \max_{\mathbf{q} \in \mathcal{M}} d(\mathbf{q}, \partial O) \right)
+$$
 
-3. **Implementation:** `computeValidationMetrics`, `computeStreamingConfusionAndBoundary`, `extractSlabBoundaryQuads`, `pointToTriangleDistancesExact`, `renderVisualizationSuite`, and `renderCrossSectionAuditFigure` in `matlab_octree/octree.m`.
-4. **Parameters:** `streamMemoryMB = 128`; halo planes ensure seamless slab boundaries.
-5. **Assumptions:** Visual primitive caps (`maxPatchCubes`, `maxScatterPoints`) apply strictly to plotting; all reported metrics are un-subsampled.
-6. **Results:** Exact slab-to-full equivalence verified by `testStreamingSlabMatchesFullGridExactly`.
+For root cube edge width $W_0$, the leaf edge length at depth $l$ is $h_l = W_0 / 2^l$, so expected mean boundary quantization error scales as $\mathcal{O}(h_l)$ with theoretical reference slope $\frac{1}{2} h_l$.
+
+**3. Implementation:** `computeValidationMetrics`, `computeStreamingConfusionAndBoundary`, `extractSlabBoundaryQuads`, `pointToTriangleDistancesExact`, `renderVisualizationSuite`, and `renderCrossSectionAuditFigure` in `matlab_octree/octree.m`.
+
+**4. Parameters:** `streamMemoryMB = 128`; halo planes ensure seamless slab boundaries.
+
+**5. Assumptions:** Visual primitive caps (`maxPatchCubes`, `maxScatterPoints`) apply strictly to plotting; all reported metrics are un-subsampled.
+
+**6. Results:** Exact slab-to-full equivalence verified by `testStreamingSlabMatchesFullGridExactly`.
 
 ---
 
