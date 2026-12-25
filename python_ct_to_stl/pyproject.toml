@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bone-to-stl"
+version = "1.0.0"
+description = "Convert a bone CT or mask NIfTI volume into a watertight, millimetre-scale binary STL for Octree voxelisation"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "scikit-image>=0.22",
+    "nibabel>=5.1",
+    "trimesh>=4.0",
+]
+
+[project.optional-dependencies]
+microct = [
+    "tifffile>=2023.7",
+    "imagecodecs>=2023.9",
+    "connected-components-3d>=3.12",
+    "fast-simplification>=0.1.7",
+    "pymeshfix>=0.16",
+    "matplotlib>=3.7",
+]
+dev = ["pytest>=7.4", "ruff>=0.6", "mypy>=1.10"]
+
+[project.scripts]
+bone-to-stl = "bone_to_stl:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "RUF", "ISC", "PTH", "ANN"]
+ignore = [
+    # Annotation style is already enforced through mypy; ruff's ANN401 (Any
+    # parameters) is deliberately allowed for the optional library handles.
+    "ANN401",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+# The scientific stack ships incomplete or missing type information
+# (nibabel, scikit-image, trimesh, scipy). Untyped calls into those libraries
+# cannot be checked, therefore only our own code is required to be fully typed.
+disallow_untyped_calls = false
+warn_unused_ignores = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = [
+    "nibabel.*",
+    "skimage.*",
+    "scipy.*",
+    "trimesh.*",
+    "tifffile.*",
+    "cc3d.*",
+    "fast_simplification.*",
+    "pymeshfix.*",
+    "matplotlib.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

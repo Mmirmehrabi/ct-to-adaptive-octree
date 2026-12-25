@@ -1,0 +1,7 @@
+# Runtime dependencies of bone_to_stl.py (Python >= 3.11)
+# Install with: python -m pip install -r requirements.txt
+numpy>=1.26
+scipy>=1.11
+scikit-image>=0.22
+nibabel>=5.1
+trimesh>=4.0

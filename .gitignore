@@ -1,0 +1,33 @@
+# Python environments, caches, and builds
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+*.exe
+
+# MATLAB temporary and autosave files
+*.asv
+*.m~
+*.slxc
+*.autosave
+slprj/
+*.mat
+*.fig
+
+# Local editor/agent metadata & backups
+.freebuff/
+*.rar
+*.zip
+backup_pre_refactor/
+older codes/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

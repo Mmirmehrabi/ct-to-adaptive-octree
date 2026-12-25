@@ -1,0 +1,185 @@
+{
+  "schema": "bone_to_stl/quality_report/1",
+  "generated_utc": "2026-12-11T13:44:14+00:00",
+  "software": {
+    "bone_to_stl": "1.0.0",
+    "numpy": "2.5.5",
+    "nibabel": "not installed",
+    "scikit-image": "not installed",
+    "scipy": "not installed",
+    "trimesh": "5.2.4"
+  },
+  "units": "millimetre",
+  "coordinate_system": "NIfTI RAS (Right-Anterior-Superior)",
+  "source": {
+    "sha256": "b26c894924eebd3d6a3e7e7c1522c30ca2e92887e7e03e8bc332b01621c35698",
+    "header": {
+      "shape_ijk": [
+        171,
+        171,
+        105
+      ],
+      "voxel_spacing_mm": [
+        0.45507800579071045,
+        0.45507800579071045,
+        1.7211538553237915
+      ],
+      "header_pixdim_mm": [
+        0.45507800579071045,
+        0.45507800579071045,
+        1.7211538553237915
+      ],
+      "spatial_units_in_header": "mm",
+      "affine_voxel_to_ras_mm": [
+        [
+          -0.45507800579071045,
+          0.0,
+          -0.0,
+          264.4549865722656
+        ],
+        [
+          0.0,
+          -0.45507800579071045,
+          -0.0,
+          -53.20000076293945
+        ],
+        [
+          0.0,
+          0.0,
+          -1.7211538553237915,
+          -1401.989990234375
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "affine_determinant": -0.356444063941814,
+      "direction_matrix_orthogonal": true,
+      "has_sform_or_qform": true,
+      "volume_min": -1024.0,
+      "volume_max": 1262.0,
+      "dtype_scaled": "float32"
+    }
+  },
+  "segmentation": {
+    "mode": "HU threshold",
+    "label_id": null,
+    "hu_min": 200.0,
+    "hu_max": null,
+    "threshold_source": "user",
+    "voxels_raw": 277594,
+    "voxels_after_component_filter": 277527,
+    "components_total": 14,
+    "components_kept": 1,
+    "components_removed": 13,
+    "voxels_removed_by_filter": 67,
+    "min_component_voxels": 29,
+    "min_component_mm3": 10.336877854312608,
+    "hole_filled_voxels": 872,
+    "mask_touches_fov_border": true
+  },
+  "reconstruction": {
+    "algorithm": "skimage.measure.marching_cubes (lewiner, index space + affine)",
+    "iso_level": 0.5,
+    "zero_padding_voxels": 1,
+    "spacing_applied_once": true,
+    "cleanup": {
+      "backend": "trimesh",
+      "taubin_iterations": 1,
+      "welded_vertices": 0,
+      "faces_removed": 0,
+      "smoothing": "taubin(lambda=0.5, nu=0.53)",
+      "extents_mm_before": [
+        51.87889266014099,
+        75.99802696704865,
+        180.7211548089981
+      ],
+      "extents_mm_after": [
+        51.765123158693314,
+        75.99802696704865,
+        180.7211548089981
+      ]
+    },
+    "winding_flipped_to_outward": false
+  },
+  "geometry": {
+    "vertices": 125191,
+    "faces": 251502,
+    "degenerate_faces": 0,
+    "duplicate_faces": 0,
+    "boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "inconsistently_wound_edges": 0,
+    "euler_number": -560,
+    "signed_volume_mm3": 99360.88741541708,
+    "surface_area_mm2": 40378.890542487934,
+    "extents_mm": [
+      51.765123158693314,
+      75.99802696704865,
+      180.7211548089981
+    ],
+    "bounds_min_mm": [
+      199.68221708138782,
+      -128.97048872709274,
+      -1581.8505681157112
+    ],
+    "bounds_max_mm": [
+      251.44734024008113,
+      -52.97246176004409,
+      -1401.129413306713
+    ],
+    "watertight": true,
+    "winding_consistent": true,
+    "outward_oriented": true
+  },
+  "trimesh_cross_check_watertight": true,
+  "stl_verification": {
+    "file": "Elbow_Joint_Region_CT_bone.stl",
+    "file_size_bytes": 12575184,
+    "declared_triangles": 251502,
+    "header_starts_with_solid": false,
+    "attribute_bytes_zero": true,
+    "bounds_match_source_mesh": true,
+    "bounds_tolerance_mm": 0.20276948457304123,
+    "reimported_audit": {
+      "vertices": 125191,
+      "faces": 251502,
+      "degenerate_faces": 0,
+      "duplicate_faces": 0,
+      "boundary_edges": 0,
+      "non_manifold_edges": 0,
+      "inconsistently_wound_edges": 0,
+      "euler_number": -560,
+      "signed_volume_mm3": 99360.89115431502,
+      "surface_area_mm2": 40378.87820500404,
+      "extents_mm": [
+        51.76512145996094,
+        75.99802780151367,
+        180.72119140625
+      ],
+      "bounds_min_mm": [
+        199.68222045898438,
+        -128.97048950195312,
+        -1581.8505859375
+      ],
+      "bounds_max_mm": [
+        251.4473419189453,
+        -52.97246170043945,
+        -1401.12939453125
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "outward_oriented": true
+    }
+  },
+  "export": {
+    "binary_stl": "Elbow_Joint_Region_CT_bone.stl"
+  },
+  "limitations": [
+    "Automated thresholding and reconstruction require human review; this output is not clinically validated.",
+    "Smoothing (if enabled) slightly modifies the surface; compare against the raw marching-cubes mesh for the intended use."
+  ]
+}
