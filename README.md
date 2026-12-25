@@ -171,27 +171,27 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 1. **Purpose:** Raw clinical CT volumes store X-ray attenuation in Hounsfield Units (HU) containing air, fat, soft tissue, bone, and floating speckle noise. Thresholding followed by 3D connected component analysis isolates the true bone structure and removes isolated artifacts before meshing.
 2. **Theory:** The linear X-ray attenuation coefficient $\mu$ of each voxel is calibrated relative to water ($\mu_{\text{water}}$) and air ($\mu_{\text{air}}$):
 
-   $$
+   ```math
    \mathrm{HU} = 1000 \times \frac{\mu_{\text{tissue}} - \mu_{\text{water}}}{\mu_{\text{water}} - \mu_{\text{air}}}
-   $$
+   ```
 
-   Applying a lower (and optional upper) bound yields a binary occupancy mask $M(i, j, k) \in \{0, 1\}$:
+   Applying a lower (and optional upper) bound yields a binary occupancy mask $`M(i, j, k) \in \{0, 1\}`$:
 
-   $$
+   ```math
    M(i, j, k) = \begin{cases} 1, & \tau_{\min} \le I(i, j, k) \le \tau_{\max} \\ 0, & \text{otherwise} \end{cases}
-   $$
+   ```
 
    When `--otsu` is enabled, the threshold $\tau^*$ maximizes the between-class variance $\sigma_B^2(\tau)$ between background probability $p_0(\tau)$ and foreground probability $p_1(\tau) = 1 - p_0(\tau)$ with class means $\mu_0(\tau), \mu_1(\tau)$:
 
-   $$
+   ```math
    \tau^* = \arg\max_{\tau} \; p_0(\tau)\,p_1(\tau)\left(\mu_0(\tau) - \mu_1(\tau)\right)^2
-   $$
+   ```
 
-   After binarization, 26-connected components $\{C_r\}$ are labeled (a voxel connects to neighbors sharing any face, edge, or corner in the $3 \times 3 \times 3$ neighborhood). Each component's physical volume is evaluated using the single-voxel volume $V_{\text{vox}} = \Delta x\,\Delta y\,\Delta z$ ($\mathrm{mm}^3$):
+   After binarization, 26-connected components $`\{C_r\}`$ are labeled (a voxel connects to neighbors sharing any face, edge, or corner in the $3 \times 3 \times 3$ neighborhood). Each component's physical volume is evaluated using the single-voxel volume $V_{\text{vox}} = \Delta x\,\Delta y\,\Delta z$ ($\mathrm{mm}^3$):
 
-   $$
+   ```math
    \text{Keep } C_r \iff |C_r| \cdot V_{\text{vox}} \ge V_{\min}
-   $$
+   ```
 
    ![Hounsfield Unit attenuation scale for CT segmentation](docs/images/method_hu_thresholding.png)
 
@@ -213,27 +213,27 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 1. **Purpose:** Applying voxel spacing inside Marching Cubes and again via the affine matrix distorts anisotropic CT scans. Independent binary re-import verification catches corrupt headers, inverted winding, or non-manifold edges before MATLAB runs.
 2. **Theory:** Marching Cubes scans every $2 \times 2 \times 2$ voxel cube (8 corners $\Rightarrow 2^8 = 256$ topological states, reduced by symmetry to 23 canonical cases). For each active cube edge $(a, b)$ crossing the isovalue $I_{\text{iso}} = 0.5$, the surface vertex position is linearly interpolated:
 
-   $$
+   ```math
    \mathbf{v} = \mathbf{v}_a + \frac{I_{\text{iso}} - I_a}{I_b - I_a}\left(\mathbf{v}_b - \mathbf{v}_a\right)
-   $$
+   ```
 
    Extraction runs on the 1-voxel zero-padded mask in **index space**, and each vertex $\mathbf{v}_{\text{idx}}$ is transformed into physical patient RAS coordinates (mm) via the NIfTI affine matrix $\mathbf{A}$ so spacing is applied **exactly once**:
 
-   $$
+   ```math
    \mathbf{p} = \mathbf{A}_{1:3, 1:3}\left(\mathbf{v}_{\text{idx}} - \mathbf{p}_{\text{pad}}\right) + \mathbf{A}_{1:3, 4}
-   $$
+   ```
 
    Optional **Taubin smoothing** alternates a positive shrink step ($\lambda > 0$) and a negative inflation step ($\mu < -\lambda$) to attenuate voxel stair-stepping without the volume shrinkage of plain Laplacian smoothing:
 
-   $$
+   ```math
    \mathbf{p}' = \mathbf{p} + \lambda\,\mathcal{L}(\mathbf{p}), \qquad \mathbf{p}'' = \mathbf{p}' + \mu\,\mathcal{L}(\mathbf{p}')
-   $$
+   ```
 
    Outward CCW triangle winding is verified and enforced via the signed enclosed volume (Divergence Theorem sum over all triangles $t$):
 
-   $$
+   ```math
    V_{\text{signed}} = \frac{1}{6} \sum_{t=1}^{F} \mathbf{p}_{1,t} \cdot \left(\mathbf{p}_{2,t} \times \mathbf{p}_{3,t}\right) > 0
-   $$
+   ```
 
    ![Marching Cubes canonical edge-crossing configurations](docs/images/method_marching_cubes.png)
 
@@ -266,15 +266,15 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 
    Integer cell coordinates $(i, j, k) \in [0, 2^d - 1]^3$ at depth $d$ are bit-interleaved into a 3D Morton Z-order code:
 
-   $$
+   ```math
    m(i, j, k) = \sum_{b=0}^{d-1} \left( x_b \, 2^{3b} + y_b \, 2^{3b+1} + z_b \, 2^{3b+2} \right), \quad x_b = \lfloor i / 2^b \rfloor \bmod 2, \quad y_b = \lfloor j / 2^b \rfloor \bmod 2, \quad z_b = \lfloor k / 2^b \rfloor \bmod 2
-   $$
+   ```
 
    Each node is uniquely indexed by a 64-bit composite key packing depth $d$ into bits `56..63` and Morton code $m$ into bits `0..55`:
 
-   $$
+   ```math
    K(d, m) = \left( d \ll 56 \right) \mid m
-   $$
+   ```
 
    Since each level adds 3 bits, 56 payload bits support depths up to $L = 18$ (equivalent to $262{,}144^3$ virtual voxels).
 
@@ -295,13 +295,13 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 2. **Theory:** Following Akenine-Möller (2001), translate triangle vertices relative to the cell center: $\mathbf{u}_k = \mathbf{v}_k - \mathbf{c}$ ($k = 0, 1, 2$), with edges $\mathbf{f}_0 = \mathbf{u}_1 - \mathbf{u}_0$, $\mathbf{f}_1 = \mathbf{u}_2 - \mathbf{u}_1$, $\mathbf{f}_2 = \mathbf{u}_0 - \mathbf{u}_2$, and box half-size $h$. By the Separating Axis Theorem (SAT), the triangle and axis-aligned cube overlap **if and only if** no separating axis exists among all **13 candidate axes**:
    - **3 cube face normals:** $\mathbf{e}_x = (1,0,0)$, $\mathbf{e}_y = (0,1,0)$, $\mathbf{e}_z = (0,0,1)$
    - **1 triangle plane normal:** $\mathbf{n} = \mathbf{f}_0 \times \mathbf{f}_1$
-   - **9 cross-product edge axes:** $\mathbf{a}_{ij} = \mathbf{e}_i \times \mathbf{f}_j$ for $i \in \{x,y,z\}$, $j \in \{0,1,2\}$
+   - **9 cross-product edge axes:** $\mathbf{a}_{ij} = \mathbf{e}_i \times \mathbf{f}_j$ for $`i \in \{x,y,z\}`$, $`j \in \{0,1,2\}`$
 
    For any candidate axis $\mathbf{a}$, compute the cube's projected half-radius $r$ and require interval overlap within tolerance $\varepsilon$:
 
-   $$
+   ```math
    r = h \left( |a_x| + |a_y| + |a_z| \right), \qquad \min_{k} (\mathbf{a} \cdot \mathbf{u}_k) \le r + \varepsilon \;\land\; \max_{k} (\mathbf{a} \cdot \mathbf{u}_k) \ge -(r + \varepsilon)
-   $$
+   ```
 
    | Naive AABB Test (False Positive) | Exact 13-Axis SAT Test (Separated) |
    | :---: | :---: |
@@ -311,15 +311,15 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 
    For every confirmed intersecting triangle inside a `MIXED` leaf, the triangle is clipped against all 6 cell half-spaces using **Sutherland-Hodgman polygon clipping**, producing a convex clipped polygon with vertices $\mathbf{q}_1, \dots, \mathbf{q}_m$. Its clipped area $A_t^{\text{clip}}$ is obtained via fan triangulation:
 
-   $$
+   ```math
    A_t^{\text{clip}} = \frac{1}{2} \sum_{j=2}^{m-1} \left\| (\mathbf{q}_j - \mathbf{q}_1) \times (\mathbf{q}_{j+1} - \mathbf{q}_1) \right\|_2
-   $$
+   ```
 
    The local cell surface normal is then weighted strictly by the clipped area actually residing **inside** the cell:
 
-   $$
+   ```math
    \bar{\mathbf{n}} = \frac{\sum_t A_t^{\text{clip}} \, \mathbf{n}_t}{\left\| \sum_t A_t^{\text{clip}} \, \mathbf{n}_t \right\|_2}
-   $$
+   ```
 
    ![Sutherland-Hodgman triangle clipping inside an octree cell](docs/images/method_polygon_clipping.png)
 
@@ -337,17 +337,17 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 1. **Purpose:** Non-intersecting cells must be reliably classified as `FILLED` (interior) or `EMPTY` (exterior), and adjacent leaves across all 26 neighbor directions must differ by at most 1 refinement level to prevent abrupt element-size jumps and solver instability.
 2. **Theory:** For **watertight** meshes, vertical ray parity (`insideTestByRayParity`) casts rays along $+Z$ and counts odd/even crossings. For **open or non-watertight** meshes where parity breaks, the **Generalized Winding Number** (Jacobson et al., 2013) sums the signed solid angle $\Omega_t(\mathbf{q})$ of every triangle via the Van Oosterom-Strackee formula:
 
-   $$
+   ```math
    w(\mathbf{q}) = \frac{1}{4\pi} \sum_{t=1}^{F} 2 \, \mathrm{atan2}\!\left( \det[\mathbf{a}_t, \mathbf{b}_t, \mathbf{c}_t], \; \|\mathbf{a}_t\|\|\mathbf{b}_t\|\|\mathbf{c}_t\| + (\mathbf{a}_t \cdot \mathbf{b}_t)\|\mathbf{c}_t\| + (\mathbf{b}_t \cdot \mathbf{c}_t)\|\mathbf{a}_t\| + (\mathbf{c}_t \cdot \mathbf{a}_t)\|\mathbf{b}_t\| \right)
-   $$
+   ```
 
    where $\mathbf{a}_t = \mathbf{v}_{1,t} - \mathbf{q}$, $\mathbf{b}_t = \mathbf{v}_{2,t} - \mathbf{q}$, $\mathbf{c}_t = \mathbf{v}_{3,t} - \mathbf{q}$. A query point is classified interior when $w(\mathbf{q}) > 0.5$ (for consistently outward-oriented meshes), smoothly varying between `0` (outside) and `1` (inside) across tiny holes or cracks.
 
    Following Bern & Plassmann (2000), **full 26-neighborhood 2:1 balancing** checks every neighbor sharing a face (6), edge (12), or corner (8), enforcing:
 
-   $$
+   ```math
    |d_a - d_b| \le 1
-   $$
+   ```
 
    Whenever a coarse leaf satisfies $d_{\text{nbr}} \le d - 2$, it is subdivided into 8 children at depth $d_{\text{nbr}} + 1$, propagating recursively until zero violations remain.
 
@@ -367,29 +367,29 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 1. **Purpose:** Volumetric overlap metrics alone cannot detect small surface bumps or depressions. Conversely, allocating a full $1024^3$ dense grid exhausts workstation RAM. Y-slab streaming evaluates exact volumetric counts and extracts exposed octree boundary quads in memory-bounded slices, then measures true BVH-accelerated point-to-triangle distances.
 2. **Theory:** Given binary octree occupancy $O$ and ground-truth occupancy $G$ over $N^3$ equivalent voxels (`TP`, `FP`, `FN`, `TN`):
 
-   $$
+   ```math
    \mathrm{IoU} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}, \qquad \mathrm{Dice} = \frac{2\,\mathrm{TP}}{2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN}}
-   $$
+   ```
 
-   $$
+   ```math
    \mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}, \qquad \mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}}
-   $$
+   ```
 
    Leaf compression efficiency relative to the dense grid is:
 
-   $$
+   ```math
    R_{\text{leaf}} = \left(1 - \frac{N_{\text{leaves}}}{N^3}\right) \times 100\%
-   $$
+   ```
 
    Surface fidelity between the extracted octree boundary mesh $\partial O$ and the reference mesh $\mathcal{M}$ is evaluated symmetrically using exact point-to-triangle distance $d(\mathbf{p}, \mathcal{M})$:
 
-   $$
+   ```math
    d_{\text{Chamfer}}(\partial O, \mathcal{M}) = \frac{1}{2|\partial O|} \sum_{\mathbf{p} \in \partial O} d(\mathbf{p}, \mathcal{M}) + \frac{1}{2|\mathcal{M}|} \sum_{\mathbf{q} \in \mathcal{M}} d(\mathbf{q}, \partial O)
-   $$
+   ```
 
-   $$
+   ```math
    d_{\text{Hausdorff}}(\partial O, \mathcal{M}) = \max\!\left( \max_{\mathbf{p} \in \partial O} d(\mathbf{p}, \mathcal{M}), \; \max_{\mathbf{q} \in \mathcal{M}} d(\mathbf{q}, \partial O) \right)
-   $$
+   ```
 
    For root cube edge width $W_0$, the leaf edge length at depth $l$ is $h_l = W_0 / 2^l$, so expected mean boundary quantization error scales as $\mathcal{O}(h_l)$ with theoretical reference slope $\frac{1}{2} h_l$.
 
