@@ -196,7 +196,7 @@ $$
 M(i, j, k) = \begin{cases} 1, & \tau_{\min} \le I(i, j, k) \le \tau_{\max} \\ 0, & \text{otherwise} \end{cases}
 $$
 
-When `--otsu` is enabled, the threshold $\tau^*$ maximizes the between-class variance $\sigma_B^2(\tau)$ between background probability $p_0(\tau)$ and foreground probability $p_1(\tau) = 1 - p_0(\tau)$ with class means $\mu_0(\tau), \mu_1(\tau)$:
+When `--otsu` is enabled (Otsu, 1979), the threshold $\tau^*$ maximizes the between-class variance $\sigma_B^2(\tau)$ between background probability $p_0(\tau)$ and foreground probability $p_1(\tau) = 1 - p_0(\tau)$ with class means $\mu_0(\tau), \mu_1(\tau)$:
 
 $$
 \tau^* = \arg\max_{\tau} \; p_0(\tau)\,p_1(\tau)\left(\mu_0(\tau) - \mu_1(\tau)\right)^2
@@ -230,7 +230,7 @@ $$
 
 **1. Purpose:** Applying voxel spacing inside Marching Cubes and again via the affine matrix distorts anisotropic CT scans. Independent binary re-import verification catches corrupt headers, inverted winding, or non-manifold edges before MATLAB runs.
 
-**2. Theory:** Marching Cubes scans every $2 \times 2 \times 2$ voxel cube ($2^8 = 256$ binary corner states). Under rotational symmetry alone (without complementary inversion), these partition into **23 base equivalence classes** (`C0`–`C22`, distinct from the 15 classes obtained when rotational and complementary symmetry are combined in Lorensen & Cline, 1987; ambiguity-resolving variants such as Chernyaev, 1995 / Lewiner et al., 2003 expand specific base cases for topological consistency). For each active cube edge $(a, b)$ crossing the isovalue $I_{\text{iso}} = 0.5$, the surface vertex position is linearly interpolated:
+**2. Theory:** Marching Cubes scans every $2 \times 2 \times 2$ voxel cube ($2^8 = 256$ binary corner states). Under rotational symmetry alone (without complementary inversion), these partition into **23 base equivalence classes** (`C0`–`C22`; see Newman & Yi, 2006, distinct from the 15 classes obtained when rotational and complementary symmetry are combined in Lorensen & Cline, 1987; ambiguity-resolving variants such as Chernyaev, 1995 / Lewiner et al., 2003 expand specific base cases for topological consistency). For each active cube edge $(a, b)$ crossing the isovalue $I_{\text{iso}} = 0.5$, the surface vertex position is linearly interpolated:
 
 $$
 \mathbf{v} = \mathbf{v}_a + \frac{I_{\text{iso}} - I_a}{I_b - I_a}\left(\mathbf{v}_b - \mathbf{v}_a\right)
@@ -309,7 +309,7 @@ Since each level adds 3 bits ($3 \times 18 = 54 \le 56$), the 64-bit key format 
   <img src="docs/images/method_morton_64bit_key.png" alt="64-bit Morton location key bit layout" width="85%"/>
 </p>
 <p align="center"><em>Fig. 8: Bit layout of the 64-bit composite hash-table location key <code>K(d, m) = (uint64(depth) &lt;&lt; 56) | uint64(mortonCode)</code> supporting expected <i>O</i>(1) key lookup (adaptive neighbor queries may additionally probe parent/child depths).</em></p>
-**3. Implementation:** `makeLocationKey`, `encodeMorton3DVec`, `populateOctalCodes`, and `finalizeTreeRepresentation` in `matlab_octree/octree.m`. In `compactTree = 'auto'`, when `numNodes > 500,000`, legacy struct arrays and Gargantini base-8 octal strings are omitted in favor of contiguous columnar Struct-of-Arrays (SoA) fields.
+**3. Implementation:** `makeLocationKey`, `encodeMorton3DVec`, `populateOctalCodes`, and `finalizeTreeRepresentation` in `matlab_octree/octree.m`. In `compactTree = 'auto'`, when `numNodes > 500,000`, legacy struct arrays and base-8 octal strings (Gargantini, 1982) are omitted in favor of contiguous columnar Struct-of-Arrays (SoA) fields.
 
 **4. Parameters:** `userDepth` accepts either a tree depth $L \in \{1,\dots,10\}$ (root is $d = 0$; default `8`) or a power-of-2 equivalent grid resolution $N \in \{16, 32, 64, 128, 256, 512, 1024\}$ mapped via $L = \mathrm{round}(\log_2 N)$ and clamped to `10`. Most homogeneous leaves terminate at depths $d < L$.
 
@@ -580,7 +580,7 @@ To complement the dense-grid reference, [`benchmarks/run_external_baselines.py`]
 - **Artificial FOV boundary caps:** Because `Elbow_Joint_Region_CT_bone.stl` touches the scan border (`mask_touches_fov_border = true`), 1-voxel zero padding closes truncated ends with flat planar caps. Watertightness alone does not establish anatomical completeness.
 - **Not clinically validated:** Automated HU thresholds are starting points only; this pipeline is for engineering and research use, **not clinical diagnosis or surgical manufacturing**.
 - **Unitless STL convention:** Binary STL carries no unit metadata; millimeters (`mm`) are preserved strictly by pipeline convention.
-- Figs. 15(c) and 15(a) subsample rendered primitives (`100k` points / `50k` cubes per class) to keep interactive plotting responsive; metrics are computed on the full tree.
+- Figs. 15(c) and 16(a) subsample rendered primitives (`100k` points / `50k` cubes per class) to keep interactive plotting responsive; volumetric metrics are computed on the full tree, while Chamfer and Hausdorff use finite surface samples (§9.2).
 
 ### 11.6 Computational Performance
 
@@ -835,7 +835,8 @@ Developed at **Ferdowsi University of Mashhad** under the supervision of **Dr. M
 7. Lewiner, T., Lopes, H., Vieira, A. W., & Tavares, G. (2003). *Efficient Implementation of Marching Cubes' Cases with Topological Guarantees.* J. Graphics Tools, 8(2), 1–15.
 8. Taubin, G. (1995). *A Signal Processing Approach to Fair Surface Design.* ACM SIGGRAPH, 351–358.
 9. Otsu, N. (1979). *A Threshold Selection Method from Gray-Level Histograms.* IEEE Trans. SMC, 9(1), 62–66.
-10. Chernyaev, E. V. (1995). *Marching Cubes 33: Construction of Topologically Correct Isosurfaces.* Technical Report CN/95-17, CERN.
+10. Chernyaev, E. (1995). *Marching Cubes 33: Construction of Topologically Correct Isosurfaces.* CERN Technical Report, CERN-CN-95-17.
+11. Newman, T. S., & Yi, H. (2006). *A Survey of the Marching Cubes Algorithm.* Computers & Graphics, 30(5), 854–879. DOI: `10.1016/j.cag.2006.07.021`.
 
 ### 13.3 License
 
