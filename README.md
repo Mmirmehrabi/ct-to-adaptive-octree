@@ -122,6 +122,7 @@ ct-to-adaptive-octree/
 ├── benchmarks/                                # External baseline scripts & CSV (run_external_baselines.py, baseline_comparison.csv)
 ├── docs/images/                               # Method diagrams (Figs. 1, 3–5, 7–11), CT/CAD/slice views (Figs. 2, 6, 13–14), baseline plot (Fig. 12), multi-bone summary (Fig. 20)
 │   └── validation/                            # Depth-10 bone cutaways & 2:1 balance audits (Figs. 21–25)
+├── paper/                                     # JOSS manuscript package (paper.md, paper.bib, figures/)
 ├── validation_results/                        # Multi-bone CSV & report (summary_table.csv, VALIDATION_REPORT.md)
 ├── python_ct_to_stl/                          # Stage 1: CT NIfTI -> Watertight Binary STL (mm)
 │   ├── bone_to_stl.py                         # Core converter CLI + library
