@@ -106,7 +106,7 @@ ct-to-adaptive-octree/
 │   ├── requirements.txt                       # Runtime dependencies
 │   ├── README.md                              # Detailed Stage 1 documentation
 │   ├── assets/                                # App icons & generator script
-│   ├── docs/                                  # Quickstart guide & launcher screenshot (Fig. 18)
+│   ├── docs/                                  # Quickstart guide & launcher screenshot (Fig. 19)
 │   └── tests/                                 # Synthetic geometry & STL pytest suite (3 test files)
 └── matlab_octree/                             # Stage 2: STL/STEP/CT -> 2:1 Balanced Adaptive Octree
     ├── octree.m                               # Core engine (4,259 lines)
@@ -119,11 +119,11 @@ ct-to-adaptive-octree/
     │   ├── Elbow_Joint_Region_CT_bone_metadata.json # Full provenance & re-import audit JSON
     │   └── README.md                          # Staging folder instructions
     └── output/
-        ├── figure1_octree_hierarchy.png       # Fig. 14: CAD mesh, 2:1 lattice, Mixed leaves
-        ├── figure2_volumetric_cutaway.png     # Fig. 15: Three-state voxelization & cutaway
-        ├── figure3_validation_dashboard.png   # Fig. 16: Depth convergence & scaling summary
-        ├── figure3_validation_dashboard.pdf   # PDF export of Fig. 16
-        └── figure4_section_scaling_audit.png  # Fig. 17: Cross-section depth map & 2:1 audit
+        ├── figure1_octree_hierarchy.png       # Fig. 15: CAD mesh, 2:1 lattice, Mixed leaves
+        ├── figure2_volumetric_cutaway.png     # Fig. 16: Three-state voxelization & cutaway
+        ├── figure3_validation_dashboard.png   # Fig. 17: Depth convergence & scaling summary
+        ├── figure3_validation_dashboard.pdf   # PDF export of Fig. 17
+        └── figure4_section_scaling_audit.png  # Fig. 18: Cross-section depth map & 2:1 audit
 ```
 
 ### 2.2 Key Operating Modes & Parameters
@@ -144,8 +144,8 @@ ct-to-adaptive-octree/
 | Stage 2 (MATLAB) | `streamMemoryMB` | `128` | Target peak RAM per Y-slab (MB) |
 | Stage 2 (MATLAB) | `paddingFrac` | `0.10` | Root-cube padding clearance fraction (-) |
 | Stage 2 (MATLAB) | `slicePlane` / `sliceRatio` | `'x'` / `0.50` | Cutaway plane axis and normalized position |
-| Stage 2 (MATLAB) | `maxPatchCubes` | `50000` | Display cap per occupancy class in Fig. 15 |
-| Stage 2 (MATLAB) | `maxScatterPoints` | `100000` | Display cap for `Mixed` markers in Fig. 14(c) |
+| Stage 2 (MATLAB) | `maxPatchCubes` | `50000` | Display cap per occupancy class in Fig. 16 |
+| Stage 2 (MATLAB) | `maxScatterPoints` | `100000` | Display cap for `Mixed` markers in Fig. 15(c) |
 | Stage 2 (MATLAB) | `exportMixedForPython` | `false` | Export `Mixed` boundary leaves as `.mat` |
 
 </div>
@@ -161,7 +161,7 @@ flowchart LR
     C --> D["Stage 2: octree.m<br/>Morton Hash + 13-Axis SAT"]
     D --> E["26-Neighbor 2:1 Balancer<br/>Priority Queue & Audit"]
     E --> F["Y-Slab Streaming Validation<br/>IoU, Dice, Chamfer, Hausdorff"]
-    F --> G["Outputs<br/>Report, Figs. 14-17, JSON"]
+    F --> G["Outputs<br/>Report, Figs. 15-17, JSON"]
 ```
 
 *Legend: `26-CC` denotes 26-connected component filtering. Direct `.step`, `.stp`, `.stl`, `.nii`, and micro-CT `.tif` inputs are also supported in Stage 2.*
@@ -455,7 +455,7 @@ cd python_ct_to_stl
 .\.venv\Scripts\python.exe bone_to_stl.py ..\data\Elbow_Joint_Region_CT.nii -o ..\matlab_octree\input\Elbow_Joint_Region_CT_bone.stl --hu-min 200 --taubin-iterations 1
 ```
 
-Or launch the standalone GUI wrapper (Fig. 18):
+Or launch the standalone GUI wrapper (Fig. 19):
 
 ```powershell
 .\.venv\Scripts\python.exe launcher.py
@@ -530,16 +530,31 @@ Values below are transcribed directly from the verified depth-10 validation dash
 
 </div>
 
-### 11.3 Baseline Comparison (Adaptive Octree vs. Dense Grid at $N = 1024$)
+### 11.3 External Library & Memory Baseline Comparison (`benchmarks/`)
+
+To complement the dense-grid reference, [`benchmarks/run_external_baselines.py`](benchmarks/run_external_baselines.py) benchmarks the exact same 5 watertight bone STLs at **matched physical cell edge length** $h_L = W_0 / 2^L$ (`W_0 = 1.20 × maxExtent`) against **`trimesh` surface voxelization**, **SciPy C++ `cKDTree`**, and exact **dense `uint8` / 1-bit packed** memory footprints (full data in [`benchmarks/baseline_comparison.csv`](benchmarks/baseline_comparison.csv)). Optional `open3d` (`RaycastingScene` BVH) and `openvdb` hooks are built into the script (not installed in this environment).
 
 <div align="center">
 
-| Representation | Element Count | Reduction vs. Dense $N^3$ |
-| :---: | :---: | :---: |
-| Uniform dense grid ($1024^3$) | `1,073,741,824` | `0.00%` (baseline) |
-| Adaptive 2:1 octree (`octree.m`, $L = 10$) | `3,551,500` | `99.67%` |
+| Bone (Depth 8, Matched $h_L$) | $h_8$ (mm) | MATLAB Build (s) | MATLAB Leaves (3-State + 2:1) | `trimesh` Build (s) | `trimesh` Vox (Surface-Only) | SciPy `cKDTree` 10k Query (ms) | Dense `uint8` (MB) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `Mandible` | `0.4709` | `33.13` | `280,358` | `8.72` | `86,247` | `106.21` | `16.0` |
+| `Tibia` | `0.7515` | `13.94` | `144,978` | `10.56` | `45,223` | `29.35` | `16.0` |
+| `Femur` | `2.0635` | `5.83` | `60,194` | `3.37` | `18,145` | `24.66` | `16.0` |
+| `Middle Phalanx` | `0.4350` | `7.45` | `61,314` | `1.19` | `18,848` | `23.84` | `16.0` |
+| `Radius` | `0.7638` | `4.07` | `37,640` | `0.69` | `11,159` | `35.05` | `16.0` |
 
 </div>
+
+<p align="center">
+  <img src="docs/images/benchmark_baselines.png" alt="External baseline build time at depth 8 and analytical memory footprint at depth 10" width="92%"/>
+</p>
+
+<p align="center"><em>Fig. 12: Baseline comparison across all 5 watertight bones at matched <i>h</i><sub><i>L</i></sub>: (a) depth-8 build time for full 3-state 2:1 balanced MATLAB <code>octree.m</code> vs. surface-only <code>trimesh</code> voxelization, and (b) depth-10 analytical SoA payload (42 B/node estimate, excluding hash-table overhead) vs. dense 1024<sup>3</sup> 1-bit packed (<code>128 MB</code>) and <code>uint8</code> (<code>1,024 MB</code>) grids.</em></p>
+
+- **Build-time trade-off:** At depths 6 and 8, `trimesh.voxelized()` is faster (`0.04–10.56 s` vs. `1.14–33.13 s`) because it computes **surface-only** voxels without interior `FILLED` classification, 26-neighbor 2:1 balancing, or clipped-area normals. At depth 10, `trimesh` exceeded `120 s` on `Mandible`, whereas `octree.m` completed all 5 bones (`39.38–340.87 s`).
+- **Memory nuance (leaf count ≠ RAM):** At depth 10 (`1024^3`), a `uint8` dense grid requires `1,024 MB`, while a **1-bit packed** occupancy mask requires only `128 MB`. Storing full geometric octree SoA payloads (`~42 B/node` lower bound, excluding hash-table overhead) uses `26.6 MB` (`Radius`) to `208.2 MB` (`Mandible`) — smaller than even 1-bit dense grids on slender bones (`3–5×`), yet larger on bulky geometries like `Mandible`.
+- **Remaining gap:** Direct C++ benchmarking against **`OpenVDB`** and **`Open3D` `RaycastingScene` BVH** requires installing those native libraries (`pip install open3d openvdb` where wheels exist) and re-running `benchmarks/run_external_baselines.py`.
 
 ### 11.4 Experimental Interpretation & Reproducibility Status
 
@@ -550,7 +565,7 @@ Values below are transcribed directly from the verified depth-10 validation dash
 
 - Automated HU thresholds are not clinically validated; this pipeline is for engineering and research use, **not clinical diagnosis or surgical manufacturing**.
 - Binary STL is unitless; millimeters are preserved only by convention across Stage 1 and Stage 2.
-- Figs. 14(c) and 15(a) subsample rendered primitives (`100k` points / `50k` cubes per class) to keep interactive plotting responsive; metrics are computed on the full tree.
+- Figs. 15(c) and 15(a) subsample rendered primitives (`100k` points / `50k` cubes per class) to keep interactive plotting responsive; metrics are computed on the full tree.
 
 ### 11.6 Computational Performance
 
@@ -577,7 +592,7 @@ Values below are transcribed directly from the verified depth-10 validation dash
 | `bone_to_stl` exit code `2` | Output STL not watertight | Check `--hu-min` or remove `--no-repair` |
 | `octree:InputNotFound` | Empty `matlab_octree/input/` | Run Stage 1 first or pass an explicit path |
 | High RAM at depth 9–10 | Legacy struct array enabled | Keep `compactTree = 'auto'` (default) |
-| Slow Fig. 15 rendering | High cube count | Lower `maxPatchCubes` or set `visualize = false` |
+| Slow Fig. 16 rendering | High cube count | Lower `maxPatchCubes` or set `visualize = false` |
 
 </div>
 
@@ -591,7 +606,7 @@ Values below are transcribed directly from the verified depth-10 validation dash
 
 </div>
 
-<p align="center"><em>Fig. 12: Initial CAD validation benchmark on <code>Wheel.step</code> (<code>4,158</code> triangles) at depth <i>L</i> = 6 (64<sup>3</sup>): (left) original SolidWorks solid model and (right) adaptive octree cutaway (<code>IoU = 0.8487</code>, <code>Dice = 0.9182</code>, <code>88.86%</code> leaf reduction).</em></p>
+<p align="center"><em>Fig. 13: Initial CAD validation benchmark on <code>Wheel.step</code> (<code>4,158</code> triangles) at depth <i>L</i> = 6 (64<sup>3</sup>): (left) original SolidWorks solid model and (right) adaptive octree cutaway (<code>IoU = 0.8487</code>, <code>Dice = 0.9182</code>, <code>88.86%</code> leaf reduction).</em></p>
 <p align="center">
   <img src="docs/images/stage_elbow_slice_audit_d8.png" alt="Elbow depth-8 cross-section slice audit" width="85%"/>
 </p>
@@ -603,27 +618,27 @@ Values below are transcribed directly from the verified depth-10 validation dash
 
 </div>
 
-<p align="center"><em>Fig. 13: Depth-8 elbow bone cross-section audit at <i>X</i> = 225.56 mm (<code>11,969</code> cells, <code>95,194</code> touching pairs, <code>0</code> violations): (top) full slice and (bottom) zoomed views verifying adaptive cell grading along thin cortical walls and complex joint cavities.</em></p>
+<p align="center"><em>Fig. 14: Depth-8 elbow bone cross-section audit at <i>X</i> = 225.56 mm (<code>11,969</code> cells, <code>95,194</code> touching pairs, <code>0</code> violations): (top) full slice and (bottom) zoomed views verifying adaptive cell grading along thin cortical walls and complex joint cavities.</em></p>
 <p align="center">
   <img src="matlab_octree/output/figure1_octree_hierarchy.png" alt="Depth-10 elbow octree hierarchy" width="90%"/>
 </p>
-<p align="center"><em>Fig. 14: Adaptive octree hierarchy on <code>Elbow_Joint_Region_CT_bone.stl</code> at depth <i>L</i> = 10 (1024<sup>3</sup>): (a) reference watertight mesh, (b) 2:1 balanced lattice, and (c) surface <code>MIXED</code> leaf centers colored by depth (subsampled to <code>100k / 1,247k</code> for rendering).</em></p>
+<p align="center"><em>Fig. 15: Adaptive octree hierarchy on <code>Elbow_Joint_Region_CT_bone.stl</code> at depth <i>L</i> = 10 (1024<sup>3</sup>): (a) reference watertight mesh, (b) 2:1 balanced lattice, and (c) surface <code>MIXED</code> leaf centers colored by depth (subsampled to <code>100k / 1,247k</code> for rendering).</em></p>
 <p align="center">
   <img src="matlab_octree/output/figure2_volumetric_cutaway.png" alt="Depth-10 three-state voxelization and interior cutaway" width="85%"/>
 </p>
-<p align="center"><em>Fig. 15: Three-state volumetric partitioning of <code>Elbow_Joint_Region_CT_bone.stl</code> at depth <i>L</i> = 10: (a) <code>Filled</code> interior and <code>Mixed</code> surface cubes (capped at <code>50k</code> per class), and (b) longitudinal cutaway at <i>X</i> &le; 225.6 mm.</em></p>
+<p align="center"><em>Fig. 16: Three-state volumetric partitioning of <code>Elbow_Joint_Region_CT_bone.stl</code> at depth <i>L</i> = 10: (a) <code>Filled</code> interior and <code>Mixed</code> surface cubes (capped at <code>50k</code> per class), and (b) longitudinal cutaway at <i>X</i> &le; 225.6 mm.</em></p>
 <p align="center">
   <img src="matlab_octree/output/figure3_validation_dashboard.png" alt="Depth-10 quantitative validation dashboard" width="92%"/>
 </p>
-<p align="center"><em>Fig. 16: Validation dashboard for <code>Elbow_Joint_Region_CT_bone.stl</code> across depths <i>l</i> = 1&hellip;10: (a) volumetric IoU and Dice score, (b) boundary Chamfer distance convergence against the &frac12; <i>h</i><sub><i>l</i></sub> reference slope, (c) element-count scaling vs. dense <i>N</i><sup>3</sup>, and (d) final summary statistics.</em></p>
+<p align="center"><em>Fig. 17: Validation dashboard for <code>Elbow_Joint_Region_CT_bone.stl</code> across depths <i>l</i> = 1&hellip;10: (a) volumetric IoU and Dice score, (b) boundary Chamfer distance convergence against the &frac12; <i>h</i><sub><i>l</i></sub> reference slope, (c) element-count scaling vs. dense <i>N</i><sup>3</sup>, and (d) final summary statistics.</em></p>
 <p align="center">
   <img src="matlab_octree/output/figure4_section_scaling_audit.png" alt="Depth-10 cross-section depth scaling and 2:1 audit" width="92%"/>
 </p>
-<p align="center"><em>Fig. 17: Cross-section audit at <i>X</i> = 225.56 mm (<code>67,733</code> cells): (a) adaptive depth distribution with cell-width annotations, and (b) occupancy classes (<code>Empty</code>, <code>Filled</code>, <code>Mixed</code>) with verified 26-neighbor 2:1 balance audit (<code>522,502</code> pairs, <code>0</code> violations).</em></p>
+<p align="center"><em>Fig. 18: Cross-section audit at <i>X</i> = 225.56 mm (<code>67,733</code> cells): (a) adaptive depth distribution with cell-width annotations, and (b) occupancy classes (<code>Empty</code>, <code>Filled</code>, <code>Mixed</code>) with verified 26-neighbor 2:1 balance audit (<code>522,502</code> pairs, <code>0</code> violations).</em></p>
 <p align="center">
   <img src="python_ct_to_stl/docs/launcher_window.png" alt="BoneToSTL Python GUI launcher" width="58%"/>
 </p>
-<p align="center"><em>Fig. 18: Standalone GUI launcher (<code>python_ct_to_stl/launcher.py</code>) for Stage 1 CT-to-binary-STL conversion without using the command line.</em></p>
+<p align="center"><em>Fig. 19: Standalone GUI launcher (<code>python_ct_to_stl/launcher.py</code>) for Stage 1 CT-to-binary-STL conversion without using the command line.</em></p>
 ### 11.9 Nomenclature
 
 <div align="center">
@@ -689,7 +704,7 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
   <img src="docs/images/validation_multibone_summary.png" alt="Multi-bone IoU, normalized first-order Chamfer convergence, and runtime scaling" width="96%"/>
 </p>
 
-<p align="center"><em>Fig. 19: Multi-bone reproducibility summary across 5 independent watertight bones (depths 6, 8, and 10 on MATLAB R2025b): (a) volumetric IoU vs. depth, (b) normalized Chamfer error collapsing onto the theoretical first-order <i>O</i>(<i>h</i><sup>1</sup>) slope (4&times; reduction per 2 depths), and (c) total pipeline runtime scaling.</em></p>
+<p align="center"><em>Fig. 20: Multi-bone reproducibility summary across 5 independent watertight bones (depths 6, 8, and 10 on MATLAB R2025b): (a) volumetric IoU vs. depth, (b) normalized Chamfer error collapsing onto the theoretical first-order <i>O</i>(<i>h</i><sup>1</sup>) slope (4&times; reduction per 2 depths), and (c) total pipeline runtime scaling.</em></p>
 
 #### Depth-10 Full-Resolution Results Per Bone (`1024^3`, Large View)
 
@@ -703,7 +718,7 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
   <img src="docs/images/validation/mandible_d10_figure4.png" alt="Mandible depth 10 cross-section audit" width="90%"/>
 </p>
 
-<p align="center"><em>Fig. 20: Mandible depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+<p align="center"><em>Fig. 21: Mandible depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
 
 <p align="center"><strong>Tibia</strong> — <code>IoU = 0.9817</code> &middot; <code>Dice = 0.9908</code> &middot; <code>Chamfer = 0.1141 mm</code> &middot; <code>99.78%</code> reduction</p>
 
@@ -715,7 +730,7 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
   <img src="docs/images/validation/tibia_d10_figure4.png" alt="Tibia depth 10 cross-section audit" width="90%"/>
 </p>
 
-<p align="center"><em>Fig. 21: Tibia depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+<p align="center"><em>Fig. 22: Tibia depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
 
 <p align="center"><strong>Femur</strong> — <code>IoU = 0.9570</code> &middot; <code>Dice = 0.9780</code> &middot; <code>Chamfer = 0.3191 mm</code> &middot; <code>99.91%</code> reduction</p>
 
@@ -727,7 +742,7 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
   <img src="docs/images/validation/femur_d10_figure4.png" alt="Femur depth 10 cross-section audit" width="90%"/>
 </p>
 
-<p align="center"><em>Fig. 22: Femur depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+<p align="center"><em>Fig. 23: Femur depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
 
 <p align="center"><strong>Middle Phalanx</strong> — <code>IoU = 0.9603</code> &middot; <code>Dice = 0.9797</code> &middot; <code>Chamfer = 0.0656 mm</code> &middot; <code>99.91%</code> reduction</p>
 
@@ -739,7 +754,7 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
   <img src="docs/images/validation/finger_d10_figure4.png" alt="Middle phalanx depth 10 cross-section audit" width="90%"/>
 </p>
 
-<p align="center"><em>Fig. 23: Middle phalanx depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+<p align="center"><em>Fig. 24: Middle phalanx depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
 
 <p align="center"><strong>Radius</strong> — <code>IoU = 0.9452</code> &middot; <code>Dice = 0.9718</code> &middot; <code>Chamfer = 0.1147 mm</code> &middot; <code>99.95%</code> reduction</p>
 
@@ -751,7 +766,7 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
   <img src="docs/images/validation/radius_d10_figure4.png" alt="Radius depth 10 cross-section audit" width="90%"/>
 </p>
 
-<p align="center"><em>Fig. 24: Radius depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+<p align="center"><em>Fig. 25: Radius depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
 
 ### 12.2 Software & Telemetry Verification
 
@@ -768,10 +783,11 @@ Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty 
 | Stage 2 MATLAB source & 17 unit tests | Yes | `matlab_octree/` |
 | Sample input CT volume (`.nii`) | Yes | `data/Elbow_Joint_Region_CT.nii` |
 | Intermediate watertight STL + JSON | Yes | `matlab_octree/input/` |
-| Method diagrams & stage screenshots | Yes | `docs/images/` (Figs. 1–13) |
-| Verified depth-10 elbow figures (Figs. 14–17) | Yes | `matlab_octree/output/` |
+| Method diagrams & stage screenshots | Yes | `docs/images/` (Figs. 1–14) |
+| Verified depth-10 elbow figures (Figs. 15–17) | Yes | `matlab_octree/output/` |
 | Multi-bone validation CSV & report (`16` runs) | Yes | `validation_results/` (`summary_table.csv`, `VALIDATION_REPORT.md`) |
-| Multi-bone summary & depth-10 galleries | Yes | `docs/images/validation_multibone_summary.png`, `docs/images/validation/` (Figs. 19–24) |
+| Multi-bone summary & depth-10 galleries | Yes | `docs/images/validation_multibone_summary.png`, `docs/images/validation/` (Figs. 20–24) |
+| External baseline script, CSV & plot (`trimesh`, `cKDTree`, dense) | Yes | `benchmarks/` (`Fig. 25`) |
 | Open-source license | Yes | [MIT License](LICENSE) |
 
 </div>
