@@ -18,7 +18,7 @@ Dense uniform voxelization of clinical CT bone anatomy scales cubically as $\mat
 - **Stage 1 (`python_ct_to_stl/`)**: Converts NIfTI CT volumes or masks into clean, watertight, outward-oriented IEEE-754 binary STL files in physical millimeters using Hounsfield Unit (HU) or Otsu segmentation, 26-connected component filtering, affine-aware Marching Cubes, optional volume-preserving Taubin smoothing, and independent NumPy binary STL re-import verification with schema-versioned JSON provenance.
 - **Stage 2 (`matlab_octree/`)**: Ingests the binary STL (or `.step`/`.stp`/`.nii`/micro-CT `.tif` stacks) into a pointerless 64-bit Morton-keyed hash-table octree with compact Struct-of-Arrays (SoA) storage, exact 13-axis Separating Axis Theorem (SAT) triangle-box overlap testing, Sutherland-Hodgman clipped area-weighted surface normals, ray-parity / Generalized Winding Number (GWN) classification, verified 26-neighborhood 2:1 balancing, and memory-bounded Y-slab streaming validation with exact BVH-accelerated point-to-triangle Chamfer and Hausdorff distances.
 
-On the included clinical elbow joint CT bone (`Elbow_Joint_Region_CT.nii` $\rightarrow$ `Elbow_Joint_Region_CT_bone.stl`, `251,502` triangles), the pipeline achieves `IoU = 0.8174` / `Dice = 0.8995` / `98.87%` leaf reduction at depth 8 (`259.56 s`), and `IoU = 0.9435` / `Dice = 0.9709` / `Chamfer = 0.1310 mm` / `Hausdorff = 0.7900 mm` / `99.67%` leaf reduction at depth 10 (`3,551,500` leaves vs. `1,073,741,824` dense voxels) with `0` 2:1 balance violations. Cross-anatomy reproducibility was further verified across **5 independent watertight bones** (mandible, tibia, femur, middle phalanx, radius) plus an open NIfTI skull CT (`16` completed runs, `0` failures) at depths `6 / 8 / 10` on MATLAB R2025b, yielding mean depth-10 `IoU = 0.9634 ± 0.0142`, `Dice = 0.9813 ± 0.0074`, `99.83% ± 0.15%` leaf reduction, and textbook first-order Chamfer convergence (`L6/L10 = 16.033 ± 0.240` vs. theoretical `16.000`).
+On the included clinical elbow joint CT bone (`Elbow_Joint_Region_CT.nii` $\rightarrow$ `Elbow_Joint_Region_CT_bone.stl`, `251,502` triangles), the pipeline achieves `IoU = 0.8174` / `Dice = 0.8995` / `98.87%` leaf reduction at depth 8 (`259.56 s`), and `IoU = 0.9435` / `Dice = 0.9709` / `Chamfer = 0.1310 mm` / `Hausdorff = 0.7900 mm` / `99.67%` leaf reduction at depth 10 (`3,551,500` leaves vs. `1,073,741,824` dense voxels) with `0` 2:1 balance violations. Cross-anatomy reproducibility was further verified across **5 independent watertight bones** (mandible, tibia, femur, middle phalanx, radius) (`15` completed watertight runs, `0` failures) at depths `6 / 8 / 10` on MATLAB R2025b, yielding mean depth-10 `IoU = 0.9634 ± 0.0142`, `Dice = 0.9813 ± 0.0074`, `99.83% ± 0.15%` leaf reduction, and textbook first-order Chamfer convergence (`L6/L10 = 16.033 ± 0.240` vs. theoretical `16.000`).
 
 <p align="center">
   <img src="docs/images/method_dense_vs_octree.png" alt="Dense uniform grid vs adaptive octree subdivision" width="82%"/>
@@ -562,7 +562,6 @@ Values below are transcribed directly from the verified depth-10 validation dash
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | `Wheel.step` (depth 6) | `1.80` | `15.52` | `26.71` | `44.42` | Presentation run |
 | `Elbow` (depth 8) | `0.94` | `144.20` | `111.59` | `259.56` | Presentation run |
-| `CT_Philips.nii.gz` (open, depth 6) | `34.37` | `27.38` | `175.33` | `237.61` | MATLAB R2025b |
 | 5-Bone Cohort (depth 6, mean ± std) | `0.15 ± 0.08` | `2.00 ± 1.29` | `69.12 ± 9.74` | `71.37 ± 8.37` | MATLAB R2025b |
 | 5-Bone Cohort (depth 8, mean ± std) | `0.10 ± 0.05` | `12.88 ± 11.91` | `91.55 ± 17.24` | `105.67 ± 9.61` | MATLAB R2025b |
 | 5-Bone Cohort (depth 10, mean ± std) | `0.17 ± 0.12` | `130.91 ± 125.13` | `165.44 ± 41.35` | `296.55 ± 163.86` | MATLAB R2025b |
@@ -651,9 +650,9 @@ Values below are transcribed directly from the verified depth-10 validation dash
 
 ## 12. Validation & Reproducibility
 
-### 12.1 Multi-Bone Reproducibility & Statistical Validation (`16` Runs)
+### 12.1 Multi-Bone Reproducibility & Statistical Validation (`15` Watertight Runs)
 
-To address single-model reproducibility limitations, the exact same `octree.m` engine (`paddingFrac = 0.10`, `compactTree = 'auto'`, `streamMemoryMB = 128`, `slicePlane = 'x'`, `sliceRatio = 0.50`) was executed across **6 additional anatomical bone models** at depths `6`, `8`, and `10` on **MATLAB R2025b (`25.2`)**, Windows 10 Home, `15.88 GB` RAM, `8` logical processors (`16` completed runs, `0` failures). Full machine-readable logs are archived in [`validation_results/summary_table.csv`](validation_results/summary_table.csv) and [`validation_results/VALIDATION_REPORT.md`](validation_results/VALIDATION_REPORT.md).
+To address single-model reproducibility limitations, the exact same `octree.m` engine (`paddingFrac = 0.10`, `compactTree = 'auto'`, `streamMemoryMB = 128`, `slicePlane = 'x'`, `sliceRatio = 0.50`) was executed across **5 independent watertight anatomical bone models** (mandible, tibia, femur, middle phalanx, radius) at depths `6`, `8`, and `10` on **MATLAB R2025b (`25.2`)**, Windows 10 Home, `15.88 GB` RAM, `8` logical processors (`15` watertight runs, `0` failures). Full machine-readable logs are archived in [`validation_results/summary_table.csv`](validation_results/summary_table.csv) and [`validation_results/VALIDATION_REPORT.md`](validation_results/VALIDATION_REPORT.md).
 
 #### Aggregated Statistics Across the `5` Watertight Bones (95% Student-t CI, df = 4)
 
@@ -684,7 +683,7 @@ Halving cell width $h$ once per depth predicts a **$4.000\times$** Chamfer error
 
 </div>
 
-Every single run (`16 / 16`) passed exact leaf-sum integrity (`Empty + Filled + Mixed = Leaves`), verified 26-neighbor 2:1 balance (`isBalanced2to1 = 1`), and conservative outer enclosure (`Recall = 1.0000`).
+Every single watertight run (`15 / 15`) passed exact leaf-sum integrity (`Empty + Filled + Mixed = Leaves`), verified 26-neighbor 2:1 balance (`isBalanced2to1 = 1`), and conservative outer enclosure (`Recall = 1.0000`).
 
 <p align="center">
   <img src="docs/images/validation_multibone_summary.png" alt="Multi-bone IoU, normalized first-order Chamfer convergence, and runtime scaling" width="96%"/>
@@ -692,39 +691,67 @@ Every single run (`16 / 16`) passed exact leaf-sum integrity (`Empty + Filled + 
 
 <p align="center"><em>Fig. 19: Multi-bone reproducibility summary across 5 independent watertight bones (depths 6, 8, and 10 on MATLAB R2025b): (a) volumetric IoU vs. depth, (b) normalized Chamfer error collapsing onto the theoretical first-order <i>O</i>(<i>h</i><sup>1</sup>) slope (4&times; reduction per 2 depths), and (c) total pipeline runtime scaling.</em></p>
 
-#### Depth-10 Volumetric Cutaways Across All 5 Bones
+#### Depth-10 Full-Resolution Results Per Bone (`1024^3`, Large View)
 
-<div align="center">
-
-| Mandible (`skull`) | Tibia (`shin`) | Femur (`thigh`) | Middle Phalanx (`finger`) | Radius (`forearm`) |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/images/validation/mandible_d10_figure2.png" alt="Mandible depth 10 cutaway" width="98%"/> | <img src="docs/images/validation/tibia_d10_figure2.png" alt="Tibia depth 10 cutaway" width="98%"/> | <img src="docs/images/validation/femur_d10_figure2.png" alt="Femur depth 10 cutaway" width="98%"/> | <img src="docs/images/validation/finger_d10_figure2.png" alt="Middle phalanx depth 10 cutaway" width="98%"/> | <img src="docs/images/validation/radius_d10_figure2.png" alt="Radius depth 10 cutaway" width="98%"/> |
-
-</div>
-
-<p align="center"><em>Fig. 20: Depth-10 (1024<sup>3</sup>) three-state volumetric voxelization and cutaway views across all five independent validation bones (<code>Compact SoA = true</code>, <code>Recall = 1.0000</code>, <code>IoU = 0.9452–0.9817</code>).</em></p>
-
-#### Depth-10 Cross-Section Depth Scaling & 2:1 Balance Audits
-
-<div align="center">
-
-| Mandible (`skull`) | Tibia (`shin`) | Femur (`thigh`) | Middle Phalanx (`finger`) | Radius (`forearm`) |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/images/validation/mandible_d10_figure4.png" alt="Mandible depth 10 slice audit" width="98%"/> | <img src="docs/images/validation/tibia_d10_figure4.png" alt="Tibia depth 10 slice audit" width="98%"/> | <img src="docs/images/validation/femur_d10_figure4.png" alt="Femur depth 10 slice audit" width="98%"/> | <img src="docs/images/validation/finger_d10_figure4.png" alt="Middle phalanx depth 10 slice audit" width="98%"/> | <img src="docs/images/validation/radius_d10_figure4.png" alt="Radius depth 10 slice audit" width="98%"/> |
-
-</div>
-
-<p align="center"><em>Fig. 21: Depth-10 cross-section depth grading and independent 26-neighbor 2:1 balance audits confirming zero balance violations across all five independent bone geometries.</em></p>
-
-#### Open-Mesh NIfTI Stress Test (`skull/CT_Philips.nii.gz`, Depth 6)
-
-When `reducepatch` simplification (`maxSurfaceFaces = 40,000`) produces an **open, non-watertight** mesh directly from a clinical NIfTI volume (`isWatertight = false`), `octree.m` safely disables signed-volume calculation (`NaN`) and falls back to Generalized Winding Number (GWN) classification. Depth `6` completed cleanly (`IoU = 0.8944`, `Dice = 0.9442`, `Chamfer = 3.5364 mm`, `Hausdorff = 36.0340 mm`, `Leaf Red. = 85.46%`, `Total = 237.61 s`). Higher depths require watertight surface repair first to avoid slow dense GWN evaluation.
+<p align="center"><strong>Mandible</strong> — <code>IoU = 0.9728</code> &middot; <code>Dice = 0.9862</code> &middot; <code>Chamfer = 0.0739 mm</code> &middot; <code>99.58%</code> reduction</p>
 
 <p align="center">
-  <img src="docs/images/validation/ct_philips_d06_figure2.png" alt="CT_Philips open skull NIfTI depth 6 cutaway" width="76%"/>
+  <img src="docs/images/validation/mandible_d10_figure2.png" alt="Mandible depth 10 cutaway" width="90%"/>
 </p>
 
-<p align="center"><em>Fig. 22: Non-watertight NIfTI stress test (<code>skull/CT_Philips.nii.gz</code>, depth <i>L</i> = 6, <code>40,000</code> faces) processed via Generalized Winding Number fallback (<code>IoU = 0.8944</code>, <code>Dice = 0.9442</code>, <code>2:1 balanced = true</code>).</em></p>
+<p align="center">
+  <img src="docs/images/validation/mandible_d10_figure4.png" alt="Mandible depth 10 cross-section audit" width="90%"/>
+</p>
+
+<p align="center"><em>Fig. 20: Mandible depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+
+<p align="center"><strong>Tibia</strong> — <code>IoU = 0.9817</code> &middot; <code>Dice = 0.9908</code> &middot; <code>Chamfer = 0.1141 mm</code> &middot; <code>99.78%</code> reduction</p>
+
+<p align="center">
+  <img src="docs/images/validation/tibia_d10_figure2.png" alt="Tibia depth 10 cutaway" width="90%"/>
+</p>
+
+<p align="center">
+  <img src="docs/images/validation/tibia_d10_figure4.png" alt="Tibia depth 10 cross-section audit" width="90%"/>
+</p>
+
+<p align="center"><em>Fig. 21: Tibia depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+
+<p align="center"><strong>Femur</strong> — <code>IoU = 0.9570</code> &middot; <code>Dice = 0.9780</code> &middot; <code>Chamfer = 0.3191 mm</code> &middot; <code>99.91%</code> reduction</p>
+
+<p align="center">
+  <img src="docs/images/validation/femur_d10_figure2.png" alt="Femur depth 10 cutaway" width="90%"/>
+</p>
+
+<p align="center">
+  <img src="docs/images/validation/femur_d10_figure4.png" alt="Femur depth 10 cross-section audit" width="90%"/>
+</p>
+
+<p align="center"><em>Fig. 22: Femur depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+
+<p align="center"><strong>Middle Phalanx</strong> — <code>IoU = 0.9603</code> &middot; <code>Dice = 0.9797</code> &middot; <code>Chamfer = 0.0656 mm</code> &middot; <code>99.91%</code> reduction</p>
+
+<p align="center">
+  <img src="docs/images/validation/finger_d10_figure2.png" alt="Middle phalanx depth 10 cutaway" width="90%"/>
+</p>
+
+<p align="center">
+  <img src="docs/images/validation/finger_d10_figure4.png" alt="Middle phalanx depth 10 cross-section audit" width="90%"/>
+</p>
+
+<p align="center"><em>Fig. 23: Middle phalanx depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
+
+<p align="center"><strong>Radius</strong> — <code>IoU = 0.9452</code> &middot; <code>Dice = 0.9718</code> &middot; <code>Chamfer = 0.1147 mm</code> &middot; <code>99.95%</code> reduction</p>
+
+<p align="center">
+  <img src="docs/images/validation/radius_d10_figure2.png" alt="Radius depth 10 cutaway" width="90%"/>
+</p>
+
+<p align="center">
+  <img src="docs/images/validation/radius_d10_figure4.png" alt="Radius depth 10 cross-section audit" width="90%"/>
+</p>
+
+<p align="center"><em>Fig. 24: Radius depth-10 (1024<sup>3</sup>) three-state volumetric cutaway (top) and cross-section depth scaling &amp; 2:1 balance audit (bottom).</em></p>
 
 ### 12.2 Software & Telemetry Verification
 
@@ -744,7 +771,7 @@ When `reducepatch` simplification (`maxSurfaceFaces = 40,000`) produces an **ope
 | Method diagrams & stage screenshots | Yes | `docs/images/` (Figs. 1–13) |
 | Verified depth-10 elbow figures (Figs. 14–17) | Yes | `matlab_octree/output/` |
 | Multi-bone validation CSV & report (`16` runs) | Yes | `validation_results/` (`summary_table.csv`, `VALIDATION_REPORT.md`) |
-| Multi-bone summary & depth-10 galleries | Yes | `docs/images/validation_multibone_summary.png`, `docs/images/validation/` (Figs. 19–22) |
+| Multi-bone summary & depth-10 galleries | Yes | `docs/images/validation_multibone_summary.png`, `docs/images/validation/` (Figs. 19–24) |
 | Open-source license | Yes | [MIT License](LICENSE) |
 
 </div>
