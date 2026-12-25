@@ -29,9 +29,10 @@ jobs:
       - name: Build JOSS draft PDF with Inara
         if: steps.check_paper.outputs.exists == 'true'
         uses: openjournals/inara@main
+        env:
+          JOURNAL: joss
         with:
-          journal: joss
-          paper-path: paper/paper.md
+          args: "-o pdf paper/paper.md"
 
       - name: Upload compiled PDF artifact
         if: steps.check_paper.outputs.exists == 'true'
