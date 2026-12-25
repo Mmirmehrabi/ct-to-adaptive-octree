@@ -16,7 +16,7 @@ A two-stage scientific pipeline that converts clinical CT volumes (`.nii`, `.nii
 Dense uniform voxelization of clinical CT bone anatomy scales cubically as $\mathcal{O}(N^3)$, requiring over $1.07 \times 10^9$ cells at $N = 1024$ even though most of the bounding volume is homogeneous air or solid interior. Naive surface extraction from medical volumes also introduces anisotropic spacing errors, open/non-manifold edges, floating speckle noise, and inconsistent triangle winding that break downstream inside-outside spatial queries. This repository delivers a unified, validated two-stage architecture developed at **Ferdowsi University of Mashhad**:
 
 - **Stage 1 (`python_ct_to_stl/`)**: Converts NIfTI CT volumes or masks into clean, watertight, outward-oriented IEEE-754 binary STL files in physical millimeters using Hounsfield Unit (HU) or Otsu segmentation, 26-connected component filtering, affine-aware Marching Cubes, optional shrinkage-resistant Taubin smoothing, and independent NumPy binary STL re-import verification with schema-versioned JSON provenance.
-- **Stage 2 (`matlab_octree/`)**: Ingests the binary STL (or `.step`/`.stp`/`.nii`/micro-CT `.tif` stacks) into a pointerless 64-bit Morton-keyed hash-table octree with compact Struct-of-Arrays (SoA) storage, exact 13-axis Separating Axis Theorem (SAT) triangle-box overlap testing, Sutherland-Hodgman clipped area-weighted surface normals, ray-parity / Generalized Winding Number (GWN) classification, verified 26-neighborhood 2:1 balancing, and memory-bounded Y-slab streaming validation with BVH-accelerated sampled-point-to-triangle Chamfer and Hausdorff distances.
+- **Stage 2 (`matlab_octree/`)**: Ingests the binary STL (or `.step`/`.stp`/`.nii`/micro-CT `.tif` stacks) into a pointerless 64-bit Morton-keyed hash-table octree with compact Struct-of-Arrays (SoA) storage, 13-axis Separating Axis Theorem (SAT) triangle-box overlap testing with numerical tolerance, Sutherland-Hodgman clipped area-weighted surface normals, ray-parity / Generalized Winding Number (GWN) classification, verified 26-neighborhood 2:1 balancing, and memory-bounded Y-slab streaming validation with BVH-accelerated sampled-point-to-triangle Chamfer and Hausdorff distances.
 
 On the included clinical elbow joint CT bone (`Elbow_Joint_Region_CT.nii` $\rightarrow$ `Elbow_Joint_Region_CT_bone.stl`, `251,502` triangles), the pipeline achieves `IoU = 0.8174` / `Dice = 0.8995` / `98.87%` leaf reduction at depth 8 (`259.56 s`), and `IoU = 0.9435` / `Dice = 0.9709` / `Chamfer = 0.1310 mm` / `Hausdorff = 0.7900 mm` / `99.67%` leaf reduction at depth 10 (`3,551,500` leaves vs. `1,073,741,824` dense voxels) with `0` 2:1 balance violations. Cross-geometry reproducibility was further evaluated across **5 watertight anatomical bone mesh models** (mandible, tibia, femur, middle phalanx, radius; `15` completed watertight runs, `0` failures; not 5 independent patient CT scans) at depths `6 / 8 / 10` on MATLAB R2025b, yielding mean depth-10 `IoU = 0.9634 ± 0.0142`, `Dice = 0.9813 ± 0.0074`, `99.83% ± 0.15%` leaf-count reduction, and empirical Chamfer scaling consistent with first-order convergence (`L6/L10 = 16.033 ± 0.240` vs. nominal `16.000` for halving cell size twice).
 
@@ -176,7 +176,7 @@ The pipeline enforces a strict **compatibility contract** between Python and MAT
 
 1. **Binary IEEE-754 STL:** Little-endian 80-byte header (never starting with `solid`), `uint32` triangle count, 50-byte `float32` records with zero attribute bytes.
 2. **Physical Millimeters (mm):** No normalization, centering, or arbitrary rotation; NIfTI RAS coordinates are preserved directly.
-3. **Watertight 2-Manifold Winding:** Consistent outward CCW normals (`boundary_edges = 0`, `non_manifold_edges = 0`) so MATLAB can use exact vertical ray parity instead of slower winding-number fallback.
+3. **Watertight 2-Manifold Topology & Outward Winding:** Closed 2-manifold edges (`boundary_edges = 0`, `non_manifold_edges = 0`) enable vertical ray-parity classification (which does *not* require consistent winding), while consistent outward CCW normals are required for signed enclosed-volume computation and for the Generalized Winding Number (GWN) fallback on non-watertight meshes.
 
 ---
 
@@ -337,13 +337,13 @@ $$
 
 <div align="center">
 
-| Naive AABB Test (False Positive) | Exact 13-Axis SAT Test (Separated) |
+| Naive AABB Test (False Positive) | 13-Axis SAT Test (Separated) |
 | :---: | :---: |
 | <img src="docs/images/method_aabb_false_positive.png" alt="AABB false positive diagram" width="95%"/> | <img src="docs/images/method_sat_13axis_a.png" alt="13-axis SAT exact separation diagram" width="95%"/> |
 
 </div>
 
-<p align="center"><em>Fig. 9: Comparison of (left) a naive AABB overlap check producing a false-positive collision near a diagonal triangle edge and (right) the exact 13-axis SAT identifying a separating axis and correctly rejecting the intersection.</em></p>
+<p align="center"><em>Fig. 9: Comparison of (left) a naive AABB overlap check producing a false-positive collision near a diagonal triangle edge and (right) 13-axis SAT (with numerical tolerance) identifying a separating axis and rejecting the intersection.</em></p>
 For every confirmed intersecting triangle inside a `MIXED` leaf, the triangle is clipped against all 6 cell half-spaces using **Sutherland-Hodgman polygon clipping**, producing a convex clipped polygon with vertices $\mathbf{q}_1, \dots, \mathbf{q}_m$. Its clipped area $A_t^{\text{clip}}$ is obtained via fan triangulation:
 
 $$
@@ -445,7 +445,7 @@ In `sampleMeshSurfaceUniform` / `computeSurfaceDistancesFromBoundaryMesh`, sampl
 
 **4. Parameters:** `streamMemoryMB = 128`; halo planes ensure seamless slab boundaries.
 
-**5. Assumptions:** Visual primitive caps (`maxPatchCubes`, `maxScatterPoints`) apply strictly to plotting; all reported metrics are un-subsampled.
+**5. Assumptions:** Visual primitive caps (`maxPatchCubes`, `maxScatterPoints`) apply strictly to plotting. Volumetric overlap metrics (`IoU`, `Dice`, `Precision`, `Recall`) are evaluated over the complete equivalent $N^3$ occupancy grid without display subsampling; in contrast, `Chamfer` and `Hausdorff` are evaluated over the finite sampled surface point sets defined in §9.2 and do **not** evaluate the entire continuous surface exactly.
 
 **6. Results:** Exact slab-to-full equivalence verified by `testStreamingSlabMatchesFullGridExactly`.
 
@@ -835,6 +835,7 @@ Developed at **Ferdowsi University of Mashhad** under the supervision of **Dr. M
 7. Lewiner, T., Lopes, H., Vieira, A. W., & Tavares, G. (2003). *Efficient Implementation of Marching Cubes' Cases with Topological Guarantees.* J. Graphics Tools, 8(2), 1–15.
 8. Taubin, G. (1995). *A Signal Processing Approach to Fair Surface Design.* ACM SIGGRAPH, 351–358.
 9. Otsu, N. (1979). *A Threshold Selection Method from Gray-Level Histograms.* IEEE Trans. SMC, 9(1), 62–66.
+10. Chernyaev, E. V. (1995). *Marching Cubes 33: Construction of Topologically Correct Isosurfaces.* Technical Report CN/95-17, CERN.
 
 ### 13.3 License
 
