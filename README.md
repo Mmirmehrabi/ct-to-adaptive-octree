@@ -66,7 +66,7 @@ python -m venv .venv
 | `nibabel` | NIfTI reading (`sform`/`qform` affine, `pixdim`, spatial units) and mask writing |
 | `scikit-image` | `marching_cubes` isosurface extraction, 26-connected labeling |
 | `scipy` | Hole filling, neighborhood statistics |
-| `trimesh` | Vertex welding, hole repair, volume-preserving Taubin smoothing, cross-check audit |
+| `trimesh` | Vertex welding, hole repair, shrinkage-resistant Taubin smoothing (exact volume not guaranteed), cross-check audit |
 
 </div>
 
@@ -362,7 +362,7 @@ $$
 <p align="center"><em>Fig. 10: Sutherland-Hodgman polygon clipping removes the portions of an intersecting triangle outside the octree cell so only the shaded interior polygon contributes to the cell's area-weighted surface normal.</em></p>
 **3. Implementation:** `intersectBoxTrianglesSAT`, `computeAreaWeightedNormal`, `computeClippedTriangleArea`, and `clipPolygonHalfSpace` in `matlab_octree/octree.m`.
 
-**4. Parameters:** Numerical tolerance `tol = 1e-12`. Note that on unnormalized projection axes (the triangle normal $\mathbf{n}$ and edge cross products $\mathbf{a}_{ij} = \mathbf{e}_i \times \mathbf{f}_j$), the projected values scale with $\|\mathbf{a}\|_2$ (units of $\mathrm{mm}^2$ for edge cross products and $\mathrm{mm}^3$ for $\mathbf{n}$), so `tol` acts as a fixed additive numerical guard in the units of the unnormalized projection rather than a uniform physical tolerance in millimeters.
+**4. Parameters:** Numerical tolerance `tol = 1e-12` (verified in `intersectBoxTrianglesSAT`): added directly to the projected half-radius on all 13 axes—axes 1–3 (`boxHalf + tol`, unit box axes, units of **mm**), axis 4 (`boxHalf * sum(abs(fn)) + tol`, where `tol` is in **mm** if `fn` is unit-normalized, or scaled by $\|\mathbf{f}_n\|_2$ otherwise), and axes 5–13 (`boxHalf * (abs(f_a) + abs(f_b)) + tol`, using **unnormalized** triangle edges `e0, e1, e2`, so projected values and `tol` have units of **$\mathrm{mm}^2$**). Consequently, `tol` is **not** a uniform physical tolerance in millimeters across all 13 axes.
 
 **5. Assumptions:** Input triangles are finite and non-degenerate.
 
@@ -398,7 +398,10 @@ Whenever a coarse leaf satisfies $d_{\text{nbr}} \le d - 2$, it is subdivided in
 
 **4. Parameters:** Winding degeneracy threshold `1e-14`; interior threshold `w > 0.5`; chunked matrix sizing to cap peak memory.
 
-**5. Assumptions & GWN Limitations:** Both ray parity and GWN require consistently outward (CCW) oriented triangles. GWN handles small cracks and non-watertight gaps gracefully, but is significantly slower than column-binned ray parity on large meshes, can be sensitive near inverted/self-intersecting faces or large open holes (where $w(\mathbf{q})$ deviates from `0`/`1` near `0.5`), and provides an approximate heuristic threshold ($w > 0.5$) rather than an exact topological inside/outside guarantee for severely open shells.
+**5. Assumptions & Limitations (Ray Parity vs. GWN):**
+
+- **Ray Parity (`insideTestByRayParity`):** Requires a **valid closed (watertight) surface** and robust ray-triangle intersection counting (handling edge/vertex hits without double-counting). Ordinary odd/even parity counting does **not** require consistently outward-oriented face winding.
+- **Generalized Winding Number (GWN):** Requires **consistently outward-oriented (CCW) triangle winding** so signed solid angles sum to `+1` inside and `0` outside. GWN handles small cracks and non-watertight gaps more gracefully than ray parity, but is substantially slower on large meshes, degrades near inverted/self-intersecting faces or large open holes (where $w(\mathbf{q})$ shifts toward `0.5`), and relies on an approximate heuristic threshold ($w > 0.5$) rather than an exact topological guarantee on severely open shells.
 
 **6. Results:** Verified by `testGeneralizedWindingNumberAvoidsRayEdgeDegeneracy`, `testThinWalledHollowShellWindingNumberStability`, and `testFull26NeighborTwoToOneBalancing`, plus `0` violations across `95,194` (depth 8) and `522,502` (depth 10) touching cross-section pairs.
 
@@ -436,7 +439,7 @@ $$
 d_{\text{Hausdorff}}(S_{\partial O}, S_{\mathcal{M}}) = \max\!\left( \max_{\mathbf{p} \in S_{\partial O}} d(\mathbf{p}, \mathcal{M}), \; \max_{\mathbf{q} \in S_{\mathcal{M}}} d(\mathbf{q}, \partial O) \right)
 $$
 
-Because the distance is evaluated over finite samples rather than continuous surfaces, sharp features between samples can be underestimated (especially for $d_{\text{Hausdorff}}$). For root cube width $W_0$, the finest cell edge length at depth $l$ is $h_l = W_0 / 2^l$; the dashed $\frac{1}{2} h_l$ line shown on convergence plots serves as an **approximate half-cell reference slope** illustrating $\mathcal{O}(h_l)$ scaling rather than a strict analytical bound for arbitrary geometry.
+In `sampleMeshSurfaceUniform` / `computeSurfaceDistancesFromBoundaryMesh`, samples are drawn deterministically (`RandStream('mt19937ar', 'Seed', 42)`) using **area-weighted uniform random barycentric sampling** over triangular faces with clamped counts: `nOctSamples = max(2000, min(8000, 2 * octBndMesh.numFaces))` on $\partial O$ and `nCadSamples = max(2000, min(8000, 4 * cadData.numFaces))` on $\mathcal{M}$. When `numFaces <= 20,000` (for $\mathcal{M}$ with `includeAllVerts = true`) or `numFaces <= 4,000` (for $\partial O$), all mesh vertices and triangle centroids are appended; denser meshes (e.g., the `251,502`-facet elbow STL and depth-10 octree boundaries) use only the clamped `8,000` area-weighted random samples. Therefore, each point-to-triangle distance query is exact for its sampled point, while the resulting Chamfer and Hausdorff values are **approximate finite-sample surface metrics** that can underestimate sharp features falling between samples (especially for $d_{\text{Hausdorff}}$). For root cube width $W_0$, the finest cell edge length at depth $l$ is $h_l = W_0 / 2^l$; the dashed $\frac{1}{2} h_l$ line shown on convergence plots serves as an **approximate half-cell reference slope** illustrating $\mathcal{O}(h_l)$ scaling rather than a strict analytical bound for arbitrary geometry.
 
 **3. Implementation:** `computeValidationMetrics`, `computeStreamingConfusionAndBoundary`, `extractSlabBoundaryQuads`, `pointToTriangleDistancesExact`, `renderVisualizationSuite`, and `renderCrossSectionAuditFigure` in `matlab_octree/octree.m`.
 
@@ -567,7 +570,7 @@ To complement the dense-grid reference, [`benchmarks/run_external_baselines.py`]
   - **Slender, elongated bones at high resolution (`1024^3`):** On `Radius`, `Femur`, and `Middle Phalanx`, leaf count drops by **`99.91%–99.95%`** and estimated SoA payloads (`26.6–44.8 MB`) beat both `uint8` (`1,024 MB`) and 1-bit packed (`128 MB`) dense grids.
   - **Full 3-state solid modeling (not surface-only):** Distinguishes `EMPTY` void, `FILLED` solid interior, and `MIXED` surface boundary for collision queries, volumetric analysis, and downstream octree-based ML pipelines.
   - **Surface-orientation-sensitive reconstruction:** `MIXED` leaves retain Sutherland-Hodgman clipped, area-weighted normals free from grazing-triangle bias (exportable via `exportMixedForPython`).
-  - **Reproducible CT-to-Octree research:** Combines validated millimeter-scale watertight STL export + JSON provenance with deterministic MATLAB octrees, `17` unit tests, multi-bone $\mathcal{O}(h^1)$ convergence verification (`16.033 ± 0.240×` from `L6` to `L10`), and publication-ready diagnostics.
+  - **Reproducible CT-to-Octree research:** Combines validated millimeter-scale watertight STL export + JSON provenance with deterministic MATLAB octrees, `17` unit tests, empirical multi-bone results consistent with first-order $\mathcal{O}(h^1)$ convergence (`16.033 ± 0.240×` from `L6` to `L10`; nominal `16.000×`), and publication-ready diagnostics.
 - **What it is not designed for:** Raw real-time speed against C++ sparse libraries (`OpenVDB`, `Open3D`) or ultra-low-RAM storage on bulky solid shapes at `1024^3` (where a 1-bit dense occupancy mask can be smaller than full geometric octree nodes).
 
 ### 11.5 Limitations & Threats to Validity
