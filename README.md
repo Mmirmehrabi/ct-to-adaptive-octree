@@ -98,10 +98,10 @@ ct-to-adaptive-octree/
 ├── .gitignore                                 # Excludes .venv, caches, .exe, .mat, .fig, backups
 ├── data/
 │   └── Elbow_Joint_Region_CT.nii              # Sample cropped elbow CT volume (171x171x105, NIfTI)
-├── benchmarks/                                # External baseline scripts & CSV (`run_external_baselines.py`, `baseline_comparison.csv`)
+├── benchmarks/                                # External baseline scripts & CSV (run_external_baselines.py, baseline_comparison.csv)
 ├── docs/images/                               # Method diagrams (Figs. 1, 3–5, 7–11), CT/CAD/slice views (Figs. 2, 6, 13–14), baseline plot (Fig. 12), multi-bone summary (Fig. 20)
 │   └── validation/                            # Depth-10 bone cutaways & 2:1 balance audits (Figs. 21–25)
-├── validation_results/                        # Multi-bone CSV & report (`summary_table.csv`, `VALIDATION_REPORT.md`)
+├── validation_results/                        # Multi-bone CSV & report (summary_table.csv, VALIDATION_REPORT.md)
 ├── python_ct_to_stl/                          # Stage 1: CT NIfTI -> Watertight Binary STL (mm)
 │   ├── bone_to_stl.py                         # Core converter CLI + library
 │   ├── launcher.py                            # Desktop GUI wrapper for BoneToSTL
@@ -373,7 +373,7 @@ $$
 
 **3. Implementation:** `intersectBoxTrianglesSAT`, `computeAreaWeightedNormal`, `computeClippedTriangleArea`, and `clipPolygonHalfSpace` in `matlab_octree/octree.m`.
 
-**4. Parameters:** Numerical tolerance `tol = 1e-12` (verified in `finalizeCadProperties` lines 992–998 and `intersectBoxTrianglesSAT` lines 1475–1520 of `octree.m`): on **axes 1–3** (unit box axes) and **axis 4** (`fn = crossVec ./ safeNorm`, unit-normalized triangle normal), projected values and `tol` are in **mm**. On **axes 5–13** (cross products with **unnormalized** triangle edges `e0, e1, e2`), projected values and `tol` have units of **$\mathrm{mm}^2$**, corresponding to an effective perpendicular distance guard of $\mathrm{tol} / \|\mathbf{a}_{ij}\|_2$ in **mm**. Consequently, `tol` is **not** a uniform physical tolerance in millimeters across all 13 axes.
+**4. Parameters:** Numerical tolerance `tol = 1e-12` (verified in `finalizeCadProperties` and `intersectBoxTrianglesSAT` in `octree.m`): on **axes 1–3** (unit box axes) and **axis 4** (`fn = crossVec ./ safeNorm`, unit-normalized triangle normal), projected values and `tol` are in **mm**. On **axes 5–13** (cross products with **unnormalized** triangle edges `e0, e1, e2`), projected values and `tol` have units of **$\mathrm{mm}^2$**, corresponding to an effective perpendicular distance guard of $\mathrm{tol} / \|\mathbf{a}_{ij}\|_2$ in **mm**. Consequently, `tol` is **not** a uniform physical tolerance in millimeters across all 13 axes.
 
 **5. Assumptions:** Input triangles are finite and non-degenerate.
 
@@ -572,7 +572,7 @@ To complement the dense-grid reference, [`benchmarks/run_external_baselines.py`]
 <p align="center"><em>Fig. 12: Baseline comparison across all 5 watertight bones at matched <i>h</i><sub><i>L</i></sub>: (a) depth-8 build time for full 3-state 2:1 balanced MATLAB <code>octree.m</code> vs. surface-only <code>trimesh</code> voxelization, and (b) depth-10 analytical SoA payload (42 B/node estimate, excluding hash-table overhead) vs. dense 1024<sup>3</sup> 1-bit packed (<code>128 MB</code>) and <code>uint8</code> (<code>1,024 MB</code>) grids.</em></p>
 
 - **Build-time trade-off:** At depths 6 and 8, `trimesh.voxelized()` is faster (`0.04–10.56 s` vs. `1.14–33.13 s`) because it computes **surface-only** voxels without interior `FILLED` classification, 26-neighbor 2:1 balancing, or clipped-area normals. At depth 10, `trimesh` exceeded `120 s` on `Mandible`, whereas `octree.m` completed all 5 bones (`39.38–340.87 s`).
-- **Memory nuance (leaf count ≠ RAM; binary `MiB`):** Memory footprints in this section use binary mebibytes (`1 MiB = 1024² bytes`, labeled `MB` in the CSV/plot), whereas Stage 1 STL disk file size in §11.2 (`12.58 MB = 12,575,184 bytes`) uses decimal megabytes (`1 MB = 10⁶ bytes`). At depth 10 (`1024^3`), a `uint8` dense grid requires `1,024 MiB`, while a **1-bit packed** occupancy mask requires only `128 MiB`. Storing full geometric octree SoA payloads (`~42 B/node` lower bound, excluding hash-table overhead) uses `26.6 MB` (`Radius`) to `208.2 MB` (`Mandible`) — smaller than even 1-bit dense grids on slender bones (`3–5×`), yet larger on bulky geometries like `Mandible`.
+- **Memory nuance (leaf count ≠ RAM; binary `MiB`):** Memory footprints in this section use binary mebibytes (`1 MiB = 1024² bytes`, labeled `MB` in the CSV/plot), whereas Stage 1 STL disk file size in §11.2 (`12.58 MB = 12,575,184 bytes`) uses decimal megabytes (`1 MB = 10⁶ bytes`). At depth 10 (`1024^3`), a `uint8` dense grid requires `1,024 MiB`, while a **1-bit packed** occupancy mask requires only `128 MiB`. Storing full geometric octree SoA payloads (`~42 B/node` lower bound, excluding hash-table overhead) uses `26.6 MiB` (`Radius`) to `208.2 MiB` (`Mandible`) — smaller than even 1-bit dense grids on slender bones (`3–5×`), yet larger on bulky geometries like `Mandible`.
 - **Remaining gap:** Direct C++ benchmarking against **`OpenVDB`** and **`Open3D` `RaycastingScene` BVH** requires installing those native libraries (`pip install open3d openvdb` where wheels exist) and re-running `benchmarks/run_external_baselines.py`.
 
 ### 11.4 Experimental Interpretation & Reproducibility Status
@@ -581,7 +581,7 @@ To complement the dense-grid reference, [`benchmarks/run_external_baselines.py`]
 - **Conservative boundary labeling (algebraic redundancy):** `Recall = 1.0000` on every run and `Precision = IoU` identically because every `MIXED` boundary cell enclosing triangles is treated as occupied (`FN = 0` by construction); these values verify conservative enclosure of the input mesh, not independent anatomical sensitivity.
 - **Best-fit use cases (what this pipeline is good for):**
   - **FEA / CFD / biomechanics meshing prep:** Verified **26-neighbor 2:1 balance** ($|d_a - d_b| \le 1$) eliminates abrupt cell-size jumps across bone boundaries.
-  - **Slender, elongated bones at high resolution (`1024^3`):** On `Radius`, `Femur`, and `Middle Phalanx`, leaf count drops by **`99.91%–99.95%`** and estimated SoA payloads (`26.6–44.8 MB`) beat both `uint8` (`1,024 MB`) and 1-bit packed (`128 MB`) dense grids.
+  - **Slender, elongated bones at high resolution (`1024^3`):** On `Radius`, `Femur`, and `Middle Phalanx`, leaf count drops by **`99.91%–99.95%`** and estimated SoA payloads (`26.6–44.8 MiB`) beat both `uint8` (`1,024 MiB`) and 1-bit packed (`128 MiB`) dense grids.
   - **Full 3-state solid modeling (not surface-only):** Distinguishes `EMPTY` void, `FILLED` solid interior, and `MIXED` surface boundary for collision queries, volumetric analysis, and downstream octree-based ML pipelines.
   - **Surface-orientation-sensitive reconstruction:** `MIXED` leaves retain Sutherland-Hodgman clipped, area-weighted normals free from grazing-triangle bias (exportable via `exportMixedForPython`).
   - **Reproducible CT-to-Octree research:** Combines validated millimeter-scale watertight STL export + JSON provenance with deterministic MATLAB octrees, `17` unit tests, empirical multi-bone results consistent with first-order $\mathcal{O}(h^1)$ convergence (`16.033 ± 0.240×` from `L6` to `L10`; nominal `16.000×`), and publication-ready diagnostics.
