@@ -3063,8 +3063,26 @@ function dists = pointToTriangleDistancesExact(queryPts, meshData)
         return;
     end
 
-    [~, upperDist] = knnsearch(meshData.vertices, queryPts);
-    bestSq = (upperDist + 1e-12).^2;
+    if exist('knnsearch', 'file') == 2 && license('test', 'Statistics_Toolbox')
+        [~, upperDist] = knnsearch(meshData.vertices, queryPts);
+        bestSq = (upperDist + 1e-12).^2;
+    else
+        % Base MATLAB fallback (no Statistics and Machine Learning Toolbox):
+        % Seed BVH pruning using chunked squared distance to a vertex subset.
+        nVerts = size(meshData.vertices, 1);
+        stride = max(1, floor(nVerts / 512));
+        sampleV = meshData.vertices(1:stride:nVerts, :);
+        bestSq = inf(nPts, 1);
+        chunk = max(1, min(nPts, 1024));
+        for sIdx = 1:chunk:nPts
+            eIdx = min(nPts, sIdx + chunk - 1);
+            qSub = queryPts(sIdx:eIdx, :);
+            d2 = (qSub(:, 1) - sampleV(:, 1)').^2 + ...
+                 (qSub(:, 2) - sampleV(:, 2)').^2 + ...
+                 (qSub(:, 3) - sampleV(:, 3)').^2;
+            bestSq(sIdx:eIdx) = (sqrt(min(d2, [], 2)) + 1e-12).^2;
+        end
+    end
 
     hasPrecomputed = isfield(meshData, 'triangleV1') && ~isempty(meshData.triangleV1);
     if hasPrecomputed

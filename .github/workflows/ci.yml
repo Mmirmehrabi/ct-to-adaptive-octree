@@ -56,3 +56,5 @@ jobs:
         with:
           source-folder: matlab_octree
           select-by-folder: matlab_octree
+          output-detail: Detailed
+          logging-level: Detailed
