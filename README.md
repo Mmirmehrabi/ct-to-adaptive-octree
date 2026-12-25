@@ -1,12 +1,21 @@
 # End-to-End Clinical CT to Adaptive 3D Octree Pipeline (Python + MATLAB)
 
-![Status](https://img.shields.io/badge/Status-Validated%20End--to--End-brightgreen)
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![MATLAB](https://img.shields.io/badge/MATLAB-R2020b%2B-0076A8?logo=mathworks&logoColor=white)
-![Octree](https://img.shields.io/badge/Octree-Morton%20Hash%20%7C%2026--Nbr%202%3A1-blue)
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-Validated%20End--to--End-brightgreen" alt="Status" width="82%"/>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python" width="82%"/>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/MATLAB-R2020b%2B-0076A8?logo=mathworks&logoColor=white" alt="MATLAB" width="82%"/>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Octree-Morton%20Hash%20%7C%2026--Nbr%202%3A1-blue" alt="Octree" width="82%"/>
+</p>
 ![Max Depth](https://img.shields.io/badge/Max%20Depth-10%20(1024%C2%B3)-orange)
-![License](https://img.shields.io/badge/License-MIT-green)
-
+<p align="center">
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License" width="82%"/>
+</p>
 A two-stage scientific pipeline that converts clinical CT volumes (`.nii`, `.nii.gz`) into millimeter-scale, watertight, outward-oriented binary STL meshes in **Python** (`bone_to_stl.py`), then partitions and validates them as 2:1-balanced, Morton-keyed adaptive 3D octrees up to depth 10 ($1024^3$) in **MATLAB** (`octree.m`).
 
 ## Abstract
@@ -18,10 +27,10 @@ Dense uniform voxelization of clinical CT bone anatomy scales cubically as $\mat
 
 On the included clinical elbow joint CT bone (`Elbow_Joint_Region_CT.nii` $\rightarrow$ `Elbow_Joint_Region_CT_bone.stl`, `251,502` triangles), the pipeline achieves `IoU = 0.8174` / `Dice = 0.8995` / `98.87%` leaf reduction at depth 8 (`259.56 s`), and `IoU = 0.9435` / `Dice = 0.9709` / `Chamfer = 0.1310 mm` / `Hausdorff = 0.7900 mm` / `99.67%` leaf reduction at depth 10 (`3,551,500` leaves vs. `1,073,741,824` dense voxels) with `0` 2:1 balance violations.
 
-![Dense uniform grid vs adaptive octree subdivision](docs/images/method_dense_vs_octree.png)
-
-*Fig. 1: Conceptual comparison of memory allocation between a uniform dense voxel grid ($\mathcal{O}(N^3)$ cells, left) and an adaptive octree ($\mathcal{O}(N^2)$ cells concentrated along the geometric boundary, right).*
-
+<p align="center">
+  <img src="docs/images/method_dense_vs_octree.png" alt="Dense uniform grid vs adaptive octree subdivision" width="82%"/>
+</p>
+<p align="center"><em>Fig. 1: Conceptual comparison of memory allocation between a uniform dense voxel grid ($\mathcal{O}(N^3)$ cells, left) and an adaptive octree ($\mathcal{O}(N^2)$ cells concentrated along the geometric boundary, right).</em></p>
 **Keywords:** Adaptive Octree, Medical CT Reconstruction, Hounsfield Unit Segmentation, Otsu Thresholding, Connected Component Analysis, Marching Cubes, Taubin Smoothing, Morton Z-Order Curve, 13-Axis SAT, Generalized Winding Number, 26-Neighbor 2:1 Balancing, Python, MATLAB.
 
 ---
@@ -56,23 +65,31 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+<div align="center">
+
 | Package | Role |
-| --- | --- |
+| :---: | :---: |
 | `numpy` | Array math, binary STL encoding, independent raw STL verification |
 | `nibabel` | NIfTI reading (`sform`/`qform` affine, `pixdim`, spatial units) and mask writing |
 | `scikit-image` | `marching_cubes` isosurface extraction, 26-connected labeling |
 | `scipy` | Hole filling, neighborhood statistics |
 | `trimesh` | Vertex welding, hole repair, volume-preserving Taubin smoothing, cross-check audit |
 
+</div>
+
 ### 1.2 Stage 2: MATLAB (`matlab_octree/`)
 
+<div align="center">
+
 | Component | Requirement / Notes |
-| --- | --- |
+| :---: | :---: |
 | MATLAB release | R2020b or newer recommended (`arguments`, `tiledlayout`, `exportgraphics`) |
 | Required toolboxes (core `.stl`) | None (base MATLAB only) |
 | Optional toolboxes (`.step`/`.stp`) | Partial Differential Equation Toolbox (`fegeometry`, `generateMesh`) |
 | Optional functions (`.nii`/`.nii.gz`) | Image Processing Toolbox (`niftiread`, `niftiinfo`, `graythresh`, `smooth3`) |
 | Random seed / determinism | Fully deterministic; no stochastic sampling in tree build or 2:1 balance |
+
+</div>
 
 ---
 
@@ -118,8 +135,10 @@ ct-to-adaptive-octree/
 
 ### 2.2 Key Operating Modes & Parameters
 
+<div align="center">
+
 | Stage | Flag / Option | Default | Meaning / Unit |
-| --- | --- | --- | --- |
+| :---: | :---: | :---: | :---: |
 | Stage 1 (Python) | `--hu-min` | `200` | Lower HU bone threshold (HU) |
 | Stage 1 (Python) | `--hu-max` | none | Optional upper HU bound (HU) |
 | Stage 1 (Python) | `--otsu` | off | Derive threshold via Otsu's between-class variance |
@@ -135,6 +154,8 @@ ct-to-adaptive-octree/
 | Stage 2 (MATLAB) | `maxPatchCubes` | `50000` | Display cap per occupancy class in Fig. 15 |
 | Stage 2 (MATLAB) | `maxScatterPoints` | `100000` | Display cap for `Mixed` markers in Fig. 14(c) |
 | Stage 2 (MATLAB) | `exportMixedForPython` | `false` | Export `Mixed` boundary leaves as `.mat` |
+
+</div>
 
 ---
 
@@ -154,10 +175,10 @@ flowchart LR
 
 Before running Stage 1, the input clinical CT volume (`Elbow_Joint_Region_CT.nii`) was inspected in **3D Slicer** across axial, coronal, and sagittal views to verify anatomical orientation and Hounsfield contrast:
 
-![Clinical elbow CT scan verified in 3D Slicer](docs/images/stage_ct_3d_slicer.png)
-
-*Fig. 2: Multi-planar inspection (axial, coronal, and sagittal slices) of `Elbow_Joint_Region_CT.nii` in 3D Slicer verifying anatomical completeness, orientation, and bone-to-soft-tissue contrast prior to reconstruction.*
-
+<p align="center">
+  <img src="docs/images/stage_ct_3d_slicer.png" alt="Clinical elbow CT scan verified in 3D Slicer" width="82%"/>
+</p>
+<p align="center"><em>Fig. 2: Multi-planar inspection (axial, coronal, and sagittal slices) of `Elbow_Joint_Region_CT.nii` in 3D Slicer verifying anatomical completeness, orientation, and bone-to-soft-tissue contrast prior to reconstruction.</em></p>
 The pipeline enforces a strict **compatibility contract** between Python and MATLAB:
 
 1. **Binary IEEE-754 STL:** Little-endian 80-byte header (never starting with `solid`), `uint32` triangle count, 50-byte `float32` records with zero attribute bytes.
@@ -194,14 +215,14 @@ $$
 \text{Keep } C_r \iff |C_r| \cdot V_{\text{vox}} \ge V_{\min}
 $$
 
-![Hounsfield Unit attenuation scale for CT segmentation](docs/images/method_hu_thresholding.png)
-
-*Fig. 3: Standard Hounsfield Unit (HU) attenuation scale showing physical separation between air (`-1,000 HU`), fat (`-100 HU`), water (`0 HU`), soft tissue (`+20` to `+100 HU`), and dense bone (`~+1,000 HU`).*
-
-![3D connected component labeling concept](docs/images/method_connected_components.jpg)
-
-*Fig. 4: Connected component labeling isolates the primary anatomical bone mass and filters disconnected noise clusters and small floating speckle voxels.*
-
+<p align="center">
+  <img src="docs/images/method_hu_thresholding.png" alt="Hounsfield Unit attenuation scale for CT segmentation" width="52%"/>
+</p>
+<p align="center"><em>Fig. 3: Standard Hounsfield Unit (HU) attenuation scale showing physical separation between air (`-1,000 HU`), fat (`-100 HU`), water (`0 HU`), soft tissue (`+20` to `+100 HU`), and dense bone (`~+1,000 HU`).</em></p>
+<p align="center">
+  <img src="docs/images/method_connected_components.jpg" alt="3D connected component labeling concept" width="56%"/>
+</p>
+<p align="center"><em>Fig. 4: Connected component labeling isolates the primary anatomical bone mass and filters disconnected noise clusters and small floating speckle voxels.</em></p>
 **3. Implementation:** Implemented in `load_nifti_volume` and `build_bone_mask` inside `python_ct_to_stl/bone_to_stl.py`. Reads NIfTI `sform`/`qform` affine and converts `meter`/`mm`/`micron` `pixdim` units to millimeters.
 
 **4. Parameters:** Sample run (`Elbow_Joint_Region_CT_bone_metadata.json`): `hu_min = 200.0`, `min_component_mm3 = 10.34` (`29` voxels), `components_total = 14`, `components_kept = 1`, `components_removed = 13` (`67` voxels), `hole_filled_voxels = 872`.
@@ -240,16 +261,19 @@ $$
 V_{\text{signed}} = \frac{1}{6} \sum_{t=1}^{F} \mathbf{p}_{1,t} \cdot \left(\mathbf{p}_{2,t} \times \mathbf{p}_{3,t}\right) > 0
 $$
 
-![Marching Cubes canonical edge-crossing configurations](docs/images/method_marching_cubes.png)
-
-*Fig. 5: Canonical Marching Cubes cube configurations (`C0`–`C22`) used to convert scalar 3D grid corners into continuous triangular isosurface facets.*
+<p align="center">
+  <img src="docs/images/method_marching_cubes.png" alt="Marching Cubes canonical edge-crossing configurations" width="52%"/>
+</p>
+<p align="center"><em>Fig. 5: Canonical Marching Cubes cube configurations (`C0`–`C22`) used to convert scalar 3D grid corners into continuous triangular isosurface facets.</em></p>
+<div align="center">
 
 | Elbow Bone Full Wireframe Mesh | Zoomed Triangular Surface Detail |
 | :---: | :---: |
-| ![Full elbow bone STL wireframe mesh](docs/images/stage_elbow_stl_wireframe.png) | ![Zoomed triangular mesh detail](docs/images/stage_elbow_stl_zoom.png) |
+| <img src="docs/images/stage_elbow_stl_wireframe.png" alt="Full elbow bone STL wireframe mesh" width="95%"/> | <img src="docs/images/stage_elbow_stl_zoom.png" alt="Zoomed triangular mesh detail" width="95%"/> |
 
-*Fig. 6: Stage 1 output mesh `Elbow_Joint_Region_CT_bone.stl` (`125,191` vertices, `251,502` triangles, `watertight = true`): (left) full joint wireframe and (right) zoomed facet topology showing smooth, non-degenerate triangles.*
+</div>
 
+<p align="center"><em>Fig. 6: Stage 1 output mesh `Elbow_Joint_Region_CT_bone.stl` (`125,191` vertices, `251,502` triangles, `watertight = true`): (left) full joint wireframe and (right) zoomed facet topology showing smooth, non-degenerate triangles.</em></p>
 **3. Implementation:** Implemented in `extract_mesh_index_space`, `audit_mesh`, and `write_binary_stl` in `python_ct_to_stl/bone_to_stl.py`. Smoothing uses `trimesh` with $\lambda = 0.5, \nu = 0.53$. A standalone NumPy-only parser re-reads the written binary STL to verify exact file size ($84 + 50F$ bytes), triangle count, finiteness, bounds match, and edge manifoldness.
 
 **4. Parameters:** Sample run: `iso_level = 0.5`, `zero_padding_voxels = 1`, `taubin_iterations = 1`.
@@ -270,10 +294,10 @@ $$
 - **`FILLED (1)`**: No triangle intersects the cell; its center lies inside the solid (homogeneous interior — **not subdivided further**).
 - **`MIXED (2)`**: At least one triangle intersects the cell; recursively split into 8 octants until reaching maximum depth $L$.
 
-![Three-state octree cell classification](docs/images/method_three_states.png)
-
-*Fig. 7: Three-state occupancy classification (`EMPTY = 0`, `FILLED = 1`, `MIXED = 2`). Only boundary-intersecting `MIXED` cells require further subdivision down to target depth $L$.*
-
+<p align="center">
+  <img src="docs/images/method_three_states.png" alt="Three-state octree cell classification" width="85%"/>
+</p>
+<p align="center"><em>Fig. 7: Three-state occupancy classification (`EMPTY = 0`, `FILLED = 1`, `MIXED = 2`). Only boundary-intersecting `MIXED` cells require further subdivision down to target depth $L$.</em></p>
 Integer cell coordinates $(i, j, k) \in [0, 2^d - 1]^3$ at depth $d$ are bit-interleaved into a 3D Morton Z-order code:
 
 $$
@@ -288,10 +312,10 @@ $$
 
 Since each level adds 3 bits, 56 payload bits support depths up to $L = 18$ (equivalent to $262{,}144^3$ virtual voxels).
 
-![64-bit Morton location key bit layout](docs/images/method_morton_64bit_key.png)
-
-*Fig. 8: Bit layout of the 64-bit composite hash-table location key `K(d, m) = (uint64(depth) << 56) | uint64(mortonCode)` enabling constant-time $\mathcal{O}(1)$ neighbor addressing.*
-
+<p align="center">
+  <img src="docs/images/method_morton_64bit_key.png" alt="64-bit Morton location key bit layout" width="85%"/>
+</p>
+<p align="center"><em>Fig. 8: Bit layout of the 64-bit composite hash-table location key `K(d, m) = (uint64(depth) << 56) | uint64(mortonCode)` enabling constant-time $\mathcal{O}(1)$ neighbor addressing.</em></p>
 **3. Implementation:** `makeLocationKey`, `encodeMorton3DVec`, `populateOctalCodes`, and `finalizeTreeRepresentation` in `matlab_octree/octree.m`. In `compactTree = 'auto'`, when `numNodes > 500,000`, legacy struct arrays and Gargantini base-8 octal strings are omitted in favor of contiguous columnar Struct-of-Arrays (SoA) fields.
 
 **4. Parameters:** Depth range $d \in [1, 10]$ (default `8`); power-of-2 resolutions map via `round(log2(userDepth))`.
@@ -318,12 +342,15 @@ $$
 r = h \left( |a_x| + |a_y| + |a_z| \right), \qquad \min_{k} (\mathbf{a} \cdot \mathbf{u}_k) \le r + \varepsilon \;\land\; \max_{k} (\mathbf{a} \cdot \mathbf{u}_k) \ge -(r + \varepsilon)
 $$
 
+<div align="center">
+
 | Naive AABB Test (False Positive) | Exact 13-Axis SAT Test (Separated) |
 | :---: | :---: |
-| ![AABB false positive diagram](docs/images/method_aabb_false_positive.png) | ![13-axis SAT exact separation diagram](docs/images/method_sat_13axis_a.png) |
+| <img src="docs/images/method_aabb_false_positive.png" alt="AABB false positive diagram" width="95%"/> | <img src="docs/images/method_sat_13axis_a.png" alt="13-axis SAT exact separation diagram" width="95%"/> |
 
-*Fig. 9: Comparison of (left) a naive AABB overlap check producing a false-positive collision near a diagonal triangle edge and (right) the exact 13-axis SAT identifying a separating axis and correctly rejecting the intersection.*
+</div>
 
+<p align="center"><em>Fig. 9: Comparison of (left) a naive AABB overlap check producing a false-positive collision near a diagonal triangle edge and (right) the exact 13-axis SAT identifying a separating axis and correctly rejecting the intersection.</em></p>
 For every confirmed intersecting triangle inside a `MIXED` leaf, the triangle is clipped against all 6 cell half-spaces using **Sutherland-Hodgman polygon clipping**, producing a convex clipped polygon with vertices $\mathbf{q}_1, \dots, \mathbf{q}_m$. Its clipped area $A_t^{\text{clip}}$ is obtained via fan triangulation:
 
 $$
@@ -336,10 +363,10 @@ $$
 \bar{\mathbf{n}} = \frac{\sum_t A_t^{\text{clip}} \, \mathbf{n}_t}{\left\| \sum_t A_t^{\text{clip}} \, \mathbf{n}_t \right\|_2}
 $$
 
-![Sutherland-Hodgman triangle clipping inside an octree cell](docs/images/method_polygon_clipping.png)
-
-*Fig. 10: Sutherland-Hodgman polygon clipping removes the portions of an intersecting triangle outside the octree cell so only the shaded interior polygon contributes to the cell's area-weighted surface normal.*
-
+<p align="center">
+  <img src="docs/images/method_polygon_clipping.png" alt="Sutherland-Hodgman triangle clipping inside an octree cell" width="62%"/>
+</p>
+<p align="center"><em>Fig. 10: Sutherland-Hodgman polygon clipping removes the portions of an intersecting triangle outside the octree cell so only the shaded interior polygon contributes to the cell's area-weighted surface normal.</em></p>
 **3. Implementation:** `intersectBoxTrianglesSAT`, `computeAreaWeightedNormal`, `computeClippedTriangleArea`, and `clipPolygonHalfSpace` in `matlab_octree/octree.m`.
 
 **4. Parameters:** Numerical tolerance `tol = 1e-12` (mm).
@@ -370,10 +397,10 @@ $$
 
 Whenever a coarse leaf satisfies $d_{\text{nbr}} \le d - 2$, it is subdivided into 8 children at depth $d_{\text{nbr}} + 1$, propagating recursively until zero violations remain.
 
-![4:1 balance violation vs 2:1 balanced octree](docs/images/method_2to1_balance.png)
-
-*Fig. 11: Comparison of an unbalanced `4:1` level jump (left, violating $|d_a - d_b| \le 1$) and a properly subdivided `2:1` balanced transition (right).*
-
+<p align="center">
+  <img src="docs/images/method_2to1_balance.png" alt="4:1 balance violation vs 2:1 balanced octree" width="72%"/>
+</p>
+<p align="center"><em>Fig. 11: Comparison of an unbalanced `4:1` level jump (left, violating $|d_a - d_b| \le 1$) and a properly subdivided `2:1` balanced transition (right).</em></p>
 **3. Implementation:** `isPointInsideSolid`, `insideTestByRayParity`, `computeGeneralizedWindingNumber`, `computeAcceleratedWindingNumber`, `balanceOctree2to1`, and `verifyOctree2to1Balance` in `matlab_octree/octree.m`.
 
 **4. Parameters:** Winding degeneracy threshold `1e-14`; interior threshold `w > 0.5`; chunked matrix sizing to cap peak memory.
@@ -482,16 +509,22 @@ disp(table(runtests('TestOctree')));
 
 Values below are transcribed directly from the verified depth-10 validation dashboard (`matlab_octree/output/figure3_validation_dashboard.png`) and the project presentation reports (`Wheel` STEP depth 6, `Elbow_Joint_Region_CT_bone` STL depth 8):
 
+<div align="center">
+
 | Model & Format | Depth ($L$) | Dense Voxels ($N^3$) | Leaves (Empty / Filled / Mixed) | Reduction vs. $N^3$ | IoU | Dice | Chamfer (mm) | Hausdorff (mm) | 2:1 Balance | Total Time |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `Wheel` (`.step`, 4,158 tris) | `6` | `262,144` | `29,212` (`12,746` / `6,184` / `10,282`) | `88.86%` | `0.8487` | `0.9182` | `0.0025` | `0.0073` | `Yes` | `44.42 s` |
 | `Elbow_Joint_Region_CT_bone` (`.stl`, 251,502 tris) | `8` | `16,777,216` | `190,310` (`67,334` / `46,793` / `76,183`) | `98.87%` | `0.8174` | `0.8995` | `0.5391` | `3.9794` | `Yes` (`95,194` pairs, `0` viol.) | `259.56 s` |
 | `Elbow_Joint_Region_CT_bone` (`.stl`, 251,502 tris) | `10` | `1,073,741,824` | `3,551,500` (`1,169,184` / `1,135,454` / `1,246,862`) | `99.67%` | `0.9435` | `0.9709` | `0.1310` | `0.7900` | `Yes` (`522,502` pairs, `0` viol.) | `Not measured` |
 
+</div>
+
 ### 11.2 Stage 1 Mesh Provenance (`Elbow_Joint_Region_CT_bone.stl`)
 
+<div align="center">
+
 | Property | Measured Value |
-| --- | --- |
+| :---: | :---: |
 | Source CT shape / spacing | `171 × 171 × 105` / `0.455 × 0.455 × 1.721 mm` |
 | HU threshold / components removed | `hu_min = 200.0` / `13` of `14` (`67` voxels) |
 | Vertices / triangles | `125,191` / `251,502` |
@@ -502,12 +535,18 @@ Values below are transcribed directly from the verified depth-10 validation dash
 | Bounding box extents (`X × Y × Z`) | `51.77 × 76.00 × 180.72 mm` |
 | Independent binary STL re-import | `bounds_match_source_mesh = true` |
 
+</div>
+
 ### 11.3 Baseline Comparison (Adaptive Octree vs. Dense Grid at $N = 1024$)
 
+<div align="center">
+
 | Representation | Element Count | Reduction vs. Dense $N^3$ |
-| --- | --- | --- |
+| :---: | :---: | :---: |
 | Uniform dense grid ($1024^3$) | `1,073,741,824` | `0.00%` (baseline) |
 | Adaptive 2:1 octree (`octree.m`, $L = 10$) | `3,551,500` | `99.67%` |
+
+</div>
 
 ### 11.4 Experimental Interpretation & Reproducibility Status
 
@@ -522,61 +561,78 @@ Values below are transcribed directly from the verified depth-10 validation dash
 
 ### 11.6 Computational Performance
 
+<div align="center">
+
 | Run | Load | Build | Validate | Total | Hardware / OS |
-| --- | --- | --- | --- | --- | --- |
+| :---: | :---: | :---: | :---: | :---: | :---: |
 | `Wheel` (depth 6) | `1.80 s` | `15.52 s` | `26.71 s` | `44.42 s` | `Not measured` |
 | `Elbow` (depth 8) | `0.94 s` | `144.20 s` | `111.59 s` | `259.56 s` | `Not measured` |
 | `Elbow` (depth 10) | `Not measured` | `Not measured` | `Not measured` | `Not measured` | `Not measured` |
 
+</div>
+
 ### 11.7 Troubleshooting
 
+<div align="center">
+
 | Symptom / Error | Cause | Fix |
-| --- | --- | --- |
+| :---: | :---: | :---: |
 | `bone_to_stl` exit code `2` | Output STL not watertight | Check `--hu-min` or remove `--no-repair` |
 | `octree:InputNotFound` | Empty `matlab_octree/input/` | Run Stage 1 first or pass an explicit path |
 | High RAM at depth 9–10 | Legacy struct array enabled | Keep `compactTree = 'auto'` (default) |
 | Slow Fig. 15 rendering | High cube count | Lower `maxPatchCubes` or set `visualize = false` |
 
+</div>
+
 ### 11.8 Stage Outputs & Visual Evidence
+
+<div align="center">
 
 | SolidWorks CAD Model (`Wheel.step`) | Adaptive Octree Cutaway (Depth 6) |
 | :---: | :---: |
-| ![SolidWorks Wheel CAD model](docs/images/stage_wheel_cad.png) | ![Wheel octree cutaway depth 6](docs/images/stage_wheel_octree_cutaway.png) |
+| <img src="docs/images/stage_wheel_cad.png" alt="SolidWorks Wheel CAD model" width="95%"/> | <img src="docs/images/stage_wheel_octree_cutaway.png" alt="Wheel octree cutaway depth 6" width="95%"/> |
 
-*Fig. 12: Initial CAD validation benchmark on `Wheel.step` (`4,158` triangles) at depth $L = 6$ ($64^3$): (left) original SolidWorks solid model and (right) adaptive octree cutaway (`IoU = 0.8487`, `Dice = 0.9182`, `88.86%` leaf reduction).*
+</div>
 
-![Elbow depth-8 cross-section slice audit](docs/images/stage_elbow_slice_audit_d8.png)
+<p align="center"><em>Fig. 12: Initial CAD validation benchmark on `Wheel.step` (`4,158` triangles) at depth $L = 6$ ($64^3$): (left) original SolidWorks solid model and (right) adaptive octree cutaway (`IoU = 0.8487`, `Dice = 0.9182`, `88.86%` leaf reduction).</em></p>
+<p align="center">
+  <img src="docs/images/stage_elbow_slice_audit_d8.png" alt="Elbow depth-8 cross-section slice audit" width="85%"/>
+</p>
+<div align="center">
 
 | Zoomed Cortical Shaft Audit | Zoomed Elbow Joint Audit |
 | :---: | :---: |
-| ![Zoomed slice audit cortical shaft](docs/images/stage_elbow_slice_audit_zoom1.png) | ![Zoomed slice audit joint cavity](docs/images/stage_elbow_slice_audit_zoom2.png) |
+| <img src="docs/images/stage_elbow_slice_audit_zoom1.png" alt="Zoomed slice audit cortical shaft" width="95%"/> | <img src="docs/images/stage_elbow_slice_audit_zoom2.png" alt="Zoomed slice audit joint cavity" width="95%"/> |
 
-*Fig. 13: Depth-8 elbow bone cross-section audit at $X = 225.56\ \mathrm{mm}$ (`11,969` cells, `95,194` touching pairs, `0` violations): (top) full slice and (bottom) zoomed views verifying adaptive cell grading along thin cortical walls and complex joint cavities.*
+</div>
 
-![Depth-10 elbow octree hierarchy](matlab_octree/output/figure1_octree_hierarchy.png)
-
-*Fig. 14: Adaptive octree hierarchy on `Elbow_Joint_Region_CT_bone.stl` at depth $L = 10$ ($1024^3$): (a) reference watertight mesh, (b) 2:1 balanced lattice, and (c) surface `MIXED` leaf centers colored by depth (subsampled to `100k / 1,247k` for rendering).*
-
-![Depth-10 three-state voxelization and interior cutaway](matlab_octree/output/figure2_volumetric_cutaway.png)
-
-*Fig. 15: Three-state volumetric partitioning of `Elbow_Joint_Region_CT_bone.stl` at depth $L = 10$: (a) `Filled` interior and `Mixed` surface cubes (capped at `50k` per class), and (b) longitudinal cutaway at $X \le 225.6\ \mathrm{mm}$.*
-
-![Depth-10 quantitative validation dashboard](matlab_octree/output/figure3_validation_dashboard.png)
-
-*Fig. 16: Validation dashboard for `Elbow_Joint_Region_CT_bone.stl` across depths $l = 1\dots 10$: (a) volumetric IoU and Dice score, (b) boundary Chamfer distance convergence against the $\frac{1}{2} h_l$ reference slope, (c) element-count scaling vs. dense $N^3$, and (d) final summary statistics.*
-
-![Depth-10 cross-section depth scaling and 2:1 audit](matlab_octree/output/figure4_section_scaling_audit.png)
-
-*Fig. 17: Cross-section audit at $X = 225.56\ \mathrm{mm}$ (`67,733` cells): (a) adaptive depth distribution with cell-width annotations, and (b) occupancy classes (`Empty`, `Filled`, `Mixed`) with verified 26-neighbor 2:1 balance audit (`522,502` pairs, `0` violations).*
-
-![BoneToSTL Python GUI launcher](python_ct_to_stl/docs/launcher_window.png)
-
-*Fig. 18: Standalone GUI launcher (`python_ct_to_stl/launcher.py`) for Stage 1 CT-to-binary-STL conversion without using the command line.*
-
+<p align="center"><em>Fig. 13: Depth-8 elbow bone cross-section audit at $X = 225.56\ \mathrm{mm}$ (`11,969` cells, `95,194` touching pairs, `0` violations): (top) full slice and (bottom) zoomed views verifying adaptive cell grading along thin cortical walls and complex joint cavities.</em></p>
+<p align="center">
+  <img src="matlab_octree/output/figure1_octree_hierarchy.png" alt="Depth-10 elbow octree hierarchy" width="90%"/>
+</p>
+<p align="center"><em>Fig. 14: Adaptive octree hierarchy on `Elbow_Joint_Region_CT_bone.stl` at depth $L = 10$ ($1024^3$): (a) reference watertight mesh, (b) 2:1 balanced lattice, and (c) surface `MIXED` leaf centers colored by depth (subsampled to `100k / 1,247k` for rendering).</em></p>
+<p align="center">
+  <img src="matlab_octree/output/figure2_volumetric_cutaway.png" alt="Depth-10 three-state voxelization and interior cutaway" width="85%"/>
+</p>
+<p align="center"><em>Fig. 15: Three-state volumetric partitioning of `Elbow_Joint_Region_CT_bone.stl` at depth $L = 10$: (a) `Filled` interior and `Mixed` surface cubes (capped at `50k` per class), and (b) longitudinal cutaway at $X \le 225.6\ \mathrm{mm}$.</em></p>
+<p align="center">
+  <img src="matlab_octree/output/figure3_validation_dashboard.png" alt="Depth-10 quantitative validation dashboard" width="92%"/>
+</p>
+<p align="center"><em>Fig. 16: Validation dashboard for `Elbow_Joint_Region_CT_bone.stl` across depths $l = 1\dots 10$: (a) volumetric IoU and Dice score, (b) boundary Chamfer distance convergence against the $\frac{1}{2} h_l$ reference slope, (c) element-count scaling vs. dense $N^3$, and (d) final summary statistics.</em></p>
+<p align="center">
+  <img src="matlab_octree/output/figure4_section_scaling_audit.png" alt="Depth-10 cross-section depth scaling and 2:1 audit" width="92%"/>
+</p>
+<p align="center"><em>Fig. 17: Cross-section audit at $X = 225.56\ \mathrm{mm}$ (`67,733` cells): (a) adaptive depth distribution with cell-width annotations, and (b) occupancy classes (`Empty`, `Filled`, `Mixed`) with verified 26-neighbor 2:1 balance audit (`522,502` pairs, `0` violations).</em></p>
+<p align="center">
+  <img src="python_ct_to_stl/docs/launcher_window.png" alt="BoneToSTL Python GUI launcher" width="58%"/>
+</p>
+<p align="center"><em>Fig. 18: Standalone GUI launcher (`python_ct_to_stl/launcher.py`) for Stage 1 CT-to-binary-STL conversion without using the command line.</em></p>
 ### 11.9 Nomenclature
 
+<div align="center">
+
 | Symbol | Description | Unit |
-| --- | --- | --- |
+| :---: | :---: | :---: |
 | $\mu$ | Linear X-ray attenuation coefficient | $\mathrm{cm}^{-1}$ |
 | $\mathrm{HU}$ | Hounsfield Unit calibrated CT intensity | HU |
 | $V_{\text{vox}}, V_{\min}$ | Single-voxel volume / minimum kept component volume | $\mathrm{mm}^3$ |
@@ -590,6 +646,8 @@ Values below are transcribed directly from the verified depth-10 validation dash
 | $w(\mathbf{q})$ | Generalized Winding Number | `-` |
 | $\mathrm{IoU}, \mathrm{Dice}$ | Volumetric overlap / similarity indices | `-` |
 | $d_{\text{Chamfer}}, d_{\text{Hausdorff}}$ | Mean and max bidirectional surface distance | mm |
+
+</div>
 
 ---
 
@@ -606,8 +664,10 @@ Multi-run repeated timing statistics (`N` runs, mean ± std, 95% Student-$t$ CI)
 
 ### 12.3 Reproducibility Checklist
 
+<div align="center">
+
 | Item | Status | Location |
-| --- | --- | --- |
+| :---: | :---: | :---: |
 | Stage 1 Python source & tests | Yes | `python_ct_to_stl/` |
 | Stage 2 MATLAB source & 17 unit tests | Yes | `matlab_octree/` |
 | Sample input CT volume (`.nii`) | Yes | `data/Elbow_Joint_Region_CT.nii` |
@@ -617,6 +677,8 @@ Multi-run repeated timing statistics (`N` runs, mean ± std, 95% Student-$t$ CI)
 | Open-source license | Yes | [MIT License](LICENSE) |
 | Raw multi-run timing CSV logs | Not measured | Future Work |
 
+</div>
+
 ---
 
 ## 13. Academic Attribution, Team, License & Citation
@@ -625,10 +687,14 @@ Developed at **Ferdowsi University of Mashhad** under the supervision of **Dr. M
 
 ### 13.1 Team
 
+<div align="center">
+
 | Name | Role | Affiliation | GitHub |
-| --- | --- | --- | --- |
+| :---: | :---: | :---: | :---: |
 | Mohsen Mirmehrabi | Author / Lead Developer | Ferdowsi University of Mashhad | [@Mmirmehrabi](https://github.com/Mmirmehrabi) |
 | Dr. Motakef | Supervisor | Ferdowsi University of Mashhad | — |
+
+</div>
 
 ### 13.2 References
 
