@@ -560,6 +560,13 @@ To complement the dense-grid reference, [`benchmarks/run_external_baselines.py`]
 
 - **Scaling efficiency:** Increasing the elbow model depth from `8` to `10` ($64\times$ more dense voxels) increases leaf count from `190,310` to `3,551,500` while boosting reduction from `98.87%` to `99.67%`, cutting Chamfer error by `4.1×` (`0.5391 mm` $\rightarrow$ `0.1310 mm`), and cutting Hausdorff error by `5.0×` (`3.9794 mm` $\rightarrow$ `0.7900 mm`).
 - **Conservative boundary labeling:** `Recall = 1.0000` on all runs while `Precision` equals `IoU` because every `MIXED` surface cell enclosing triangles is treated as occupied during binary confusion scoring.
+- **Best-fit use cases (what this pipeline is good for):**
+  - **FEA / CFD / biomechanics meshing prep:** Verified **26-neighbor 2:1 balance** ($|d_a - d_b| \le 1$) eliminates abrupt cell-size jumps across bone boundaries.
+  - **Slender, elongated bones at high resolution (`1024^3`):** On `Radius`, `Femur`, and `Middle Phalanx`, leaf count drops by **`99.91%–99.95%`** and estimated SoA payloads (`26.6–44.8 MB`) beat both `uint8` (`1,024 MB`) and 1-bit packed (`128 MB`) dense grids.
+  - **Full 3-state solid modeling (not surface-only):** Distinguishes `EMPTY` void, `FILLED` solid interior, and `MIXED` surface boundary for collision queries, volumetric analysis, and downstream octree-based ML pipelines.
+  - **Surface-orientation-sensitive reconstruction:** `MIXED` leaves retain Sutherland-Hodgman clipped, area-weighted normals free from grazing-triangle bias (exportable via `exportMixedForPython`).
+  - **Reproducible CT-to-Octree research:** Combines validated millimeter-scale watertight STL export + JSON provenance with deterministic MATLAB octrees, `17` unit tests, multi-bone $\mathcal{O}(h^1)$ convergence verification (`16.033 ± 0.240×` from `L6` to `L10`), and publication-ready diagnostics.
+- **What it is not designed for:** Raw real-time speed against C++ sparse libraries (`OpenVDB`, `Open3D`) or ultra-low-RAM storage on bulky solid shapes at `1024^3` (where a 1-bit dense occupancy mask can be smaller than full geometric octree nodes).
 
 ### 11.5 Limitations & Threats to Validity
 
