@@ -105,7 +105,7 @@ function [results, tree, metrics] = octree(cadInput, userDepth, options)
 %
 %   Example:
 %       opts = struct('visualize', false, 'verbose', true);
-%       [res, tree, metrics] = octree('D:\cad\impeller.step', 7, opts);
+%       [res, tree, metrics] = octree('input/Elbow_Joint_Region_CT_bone.stl', 7, opts);
 %
 %       % Auto-discovery from the staging folder (no model argument needed):
 %       [res, tree, metrics] = octree('', 6, opts);

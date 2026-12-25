@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,6 +9,17 @@ description = "Convert a bone CT or mask NIfTI volume into a watertight, millime
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "Mohsen Mirmehrabi" }]
+keywords = ["medical-imaging", "ct-scan", "nifti", "stl", "marching-cubes", "octree", "bone-segmentation"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
 dependencies = [
     "numpy>=1.26",
     "scipy>=1.11",
@@ -28,8 +39,17 @@ microct = [
 ]
 dev = ["pytest>=7.4", "ruff>=0.6", "mypy>=1.10"]
 
+[project.urls]
+Homepage = "https://github.com/Mmirmehrabi/ct-to-adaptive-octree"
+Repository = "https://github.com/Mmirmehrabi/ct-to-adaptive-octree"
+Issues = "https://github.com/Mmirmehrabi/ct-to-adaptive-octree/issues"
+
 [project.scripts]
 bone-to-stl = "bone_to_stl:main"
+bone-to-stl-gui = "launcher:main"
+
+[tool.setuptools]
+py-modules = ["bone_to_stl", "launcher"]
 
 [tool.ruff]
 line-length = 100

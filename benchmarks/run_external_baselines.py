@@ -17,9 +17,11 @@ Note on fairness:
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import gc
 import math
+import os
 import time
 from pathlib import Path
 
@@ -46,13 +48,13 @@ BENCH_DIR = REPO_ROOT / "benchmarks"
 BENCH_DIR.mkdir(parents=True, exist_ok=True)
 OUT_CSV = BENCH_DIR / "baseline_comparison.csv"
 
-STL_ROOT = Path(r"E:\projects\Octree\ctscans")
-BONES = [
-    ("skull", "BodyParts3D_Mandible", STL_ROOT / "skull" / "BodyParts3D_Mandible.stl"),
-    ("shin", "tibia_model", STL_ROOT / "shin" / "tibia_model.stl"),
-    ("thigh", "BodyParts3D_Femur_Right", STL_ROOT / "thigh" / "BodyParts3D_Femur_Right.stl"),
-    ("finger", "mean_Middle", STL_ROOT / "finger" / "mean_Middle.stl"),
-    ("forearm", "Radius", STL_ROOT / "forearm" / "Radius.stl"),
+DEFAULT_STL_ROOT = Path(os.environ.get("OCTREE_STL_ROOT", str(REPO_ROOT / "data")))
+BONE_SPECS = [
+    ("skull", "BodyParts3D_Mandible", Path("skull") / "BodyParts3D_Mandible.stl"),
+    ("shin", "tibia_model", Path("shin") / "tibia_model.stl"),
+    ("thigh", "BodyParts3D_Femur_Right", Path("thigh") / "BodyParts3D_Femur_Right.stl"),
+    ("finger", "mean_Middle", Path("finger") / "mean_Middle.stl"),
+    ("forearm", "Radius", Path("forearm") / "Radius.stl"),
 ]
 DEPTHS = [6, 8, 10]
 PADDING_FRAC = 0.10
@@ -125,6 +127,23 @@ def run_ckdtree(mesh: trimesh.Trimesh, h_l: float, rng: np.random.Generator) -> 
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Benchmark octree.m against external baselines.")
+    parser.add_argument(
+        "--stl-root",
+        type=Path,
+        default=DEFAULT_STL_ROOT,
+        help="Root directory containing the 5 watertight bone STL subfolders (or set OCTREE_STL_ROOT).",
+    )
+    args = parser.parse_args()
+    bones = [(cat, stem, args.stl_root / rel) for cat, stem, rel in BONE_SPECS]
+    missing = [str(p) for _, _, p in bones if not p.is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Missing bone STL files under --stl-root "
+            f"({args.stl_root}): {', '.join(missing)}. "
+            "Pass --stl-root <path> or set OCTREE_STL_ROOT."
+        )
+
     print(f"Optional backends: open3d={HAS_OPEN3D}, openvdb={HAS_OPENVDB}")
     matlab_lut = load_matlab_lookup()
     rng = np.random.default_rng(42)
@@ -142,7 +161,7 @@ def main() -> None:
     ]
     out_rows = []
 
-    for cat, stem, stl_path in BONES:
+    for cat, stem, stl_path in bones:
         mesh = trimesh.load_mesh(stl_path, force="mesh")
         extents = mesh.extents
         w0 = float(np.max(extents) * (1.0 + 2.0 * PADDING_FRAC))

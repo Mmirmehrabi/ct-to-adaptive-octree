@@ -1,0 +1,41 @@
+name: Build JOSS Paper Draft
+
+on:
+  push:
+    paths:
+      - "paper/**"
+  pull_request:
+    paths:
+      - "paper/**"
+  workflow_dispatch:
+
+jobs:
+  build-paper:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if paper/paper.md exists
+        id: check_paper
+        run: |
+          if [ -f "paper/paper.md" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "paper/paper.md not present yet; skipping PDF build."
+          fi
+
+      - name: Build JOSS draft PDF with Inara
+        if: steps.check_paper.outputs.exists == 'true'
+        uses: openjournals/inara@main
+        with:
+          journal: joss
+          paper-path: paper/paper.md
+
+      - name: Upload compiled PDF artifact
+        if: steps.check_paper.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: joss-paper-draft
+          path: paper/*.pdf

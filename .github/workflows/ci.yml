@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  python-tests:
+    name: Python (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install bone-to-stl package with dev extras
+        run: python -m pip install --upgrade pip && python -m pip install -e "./python_ct_to_stl[dev]"
+
+      - name: Smoke-test CLI entry point
+        run: bone-to-stl --help
+
+      - name: Run pytest suite
+        run: pytest -v python_ct_to_stl/tests
+
+      - name: Check lint with ruff
+        continue-on-error: true
+        run: ruff check python_ct_to_stl
+
+  matlab-tests:
+    name: MATLAB Unit Tests (TestOctree)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v2
+
+      - name: Run MATLAB unit tests
+        uses: matlab-actions/run-tests@v2
+        with:
+          source-folder: matlab_octree
+          select-by-folder: matlab_octree

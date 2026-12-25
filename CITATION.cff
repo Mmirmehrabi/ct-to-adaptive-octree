@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+title: "End-to-End Clinical CT to Adaptive 3D Octree Pipeline (Python + MATLAB)"
+type: software
+version: "1.0.0"
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/Mmirmehrabi/ct-to-adaptive-octree"
+url: "https://github.com/Mmirmehrabi/ct-to-adaptive-octree"
+authors:
+  - family-names: Mirmehrabi
+    given-names: Mohsen
+    affiliation: "Ferdowsi University of Mashhad"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+keywords:
+  - adaptive octree
+  - medical imaging
+  - ct scan
+  - marching cubes
+  - morton code
+  - separating axis theorem
+  - generalized winding number
+  - nifti
+  - stl
+  - python
+  - matlab

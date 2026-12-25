@@ -1,6 +1,7 @@
 # End-to-End Clinical CT to Adaptive 3D Octree Pipeline (Python + MATLAB)
 
 <p align="center">
+  <a href="https://github.com/Mmirmehrabi/ct-to-adaptive-octree/actions/workflows/ci.yml"><img src="https://github.com/Mmirmehrabi/ct-to-adaptive-octree/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <img src="https://img.shields.io/badge/Status-Validated%20End--to--End-brightgreen" alt="Status"/>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python"/>
   <img src="https://img.shields.io/badge/MATLAB-R2020b%2B-0076A8?logo=mathworks&logoColor=white" alt="MATLAB"/>
@@ -51,12 +52,26 @@ On the included clinical elbow joint CT bone (`Elbow_Joint_Region_CT.nii` $\righ
 
 ### 1.1 Stage 1: Python (`python_ct_to_stl/`)
 
-Requires **Python ≥ 3.11**.
+Requires **Python ≥ 3.11**. Install as an editable package with CLI entry points (`bone-to-stl` and `bone-to-stl-gui`):
+
+```bash
+# Linux / macOS
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e "./python_ct_to_stl"
+# Optional dev tools (pytest, ruff, mypy):
+python -m pip install -e "./python_ct_to_stl[dev]"
+```
 
 ```powershell
-cd python_ct_to_stl
+# Windows PowerShell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".\python_ct_to_stl"
+# Optional dev tools (pytest, ruff, mypy):
+python -m pip install -e ".\python_ct_to_stl[dev]"
 ```
 
 <div align="center">
@@ -93,6 +108,12 @@ python -m venv .venv
 
 ```text
 ct-to-adaptive-octree/
+├── .github/
+│   ├── workflows/                             # CI (ci.yml) & dormant JOSS draft PDF build (joss-paper.yml)
+│   └── ISSUE_TEMPLATE/                        # bug_report.md, feature_request.md
+├── CITATION.cff                               # CFF v1.2.0 citation metadata
+├── CODE_OF_CONDUCT.md                         # Contributor Covenant v2.1
+├── CONTRIBUTING.md                            # Contribution & test guidelines
 ├── README.md                                  # Unified end-to-end documentation (this file)
 ├── LICENSE                                    # MIT License
 ├── .gitignore                                 # Excludes .venv, caches, .exe, .mat, .fig, backups
@@ -467,15 +488,36 @@ In `sampleMeshSurfaceUniform` / `computeSurfaceDistancesFromBoundaryMesh`, sampl
 
 ### 10.1 Stage 1: Convert CT Volume to Watertight Binary STL (Python)
 
+```bash
+# Linux / macOS (after: pip install -e ./python_ct_to_stl)
+bone-to-stl data/Elbow_Joint_Region_CT.nii -o matlab_octree/input/Elbow_Joint_Region_CT_bone.stl --hu-min 200 --min-component-mm3 10.34 --fill-holes --taubin-iterations 1
+```
+
 ```powershell
-cd python_ct_to_stl
-.\.venv\Scripts\python.exe bone_to_stl.py ..\data\Elbow_Joint_Region_CT.nii -o ..\matlab_octree\input\Elbow_Joint_Region_CT_bone.stl --hu-min 200 --min-component-mm3 10.34 --fill-holes --taubin-iterations 1
+# Windows PowerShell
+bone-to-stl data\Elbow_Joint_Region_CT.nii -o matlab_octree\input\Elbow_Joint_Region_CT_bone.stl --hu-min 200 --min-component-mm3 10.34 --fill-holes --taubin-iterations 1
 ```
 
 Or launch the standalone GUI wrapper (Fig. 19):
 
-```powershell
-.\.venv\Scripts\python.exe launcher.py
+```bash
+bone-to-stl-gui
+```
+
+### 10.1b Quick End-to-End Verification Demo (< 1 min)
+
+Reviewers can verify both stages rapidly without waiting for depth 10 by outputting a temporary STL and running MATLAB at **depth 6** (`64³`, headless):
+
+```bash
+# 1. Stage 1 (Python) — generate a temporary watertight STL
+bone-to-stl data/Elbow_Joint_Region_CT.nii -o /tmp/elbow_demo.stl --hu-min 200 --min-component-mm3 10.34 --fill-holes --taubin-iterations 1
+```
+
+```matlab
+% 2. Stage 2 (MATLAB) — fast depth-6 check (replace path on Windows if needed)
+addpath('matlab_octree');
+opts = struct('visualize', false, 'verbose', true);
+[results, tree, metrics] = octree('/tmp/elbow_demo.stl', 6, opts);
 ```
 
 ### 10.2 Stage 2: Build & Validate Adaptive Octree (MATLAB)
@@ -853,7 +895,12 @@ Developed at **Ferdowsi University of Mashhad** under the supervision of **Dr. M
 10. Chernyaev, E. (1995). *Marching Cubes 33: Construction of Topologically Correct Isosurfaces.* CERN Technical Report, CERN-CN-95-17.
 11. Newman, T. S., & Yi, H. (2006). *A Survey of the Marching Cubes Algorithm.* Computers & Graphics, 30(5), 854–879. DOI: `10.1016/j.cag.2006.07.021`.
 
-### 13.3 License
+### 13.3 Community, Support & License
+
+- **Contributions & Tests:** See [CONTRIBUTING.md](CONTRIBUTING.md) for environment setup, style checks, and PR guidelines.
+- **Code of Conduct:** Participation is governed by the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md).
+- **Bug Reports & Feature Requests:** Open an issue via [GitHub Issues](https://github.com/Mmirmehrabi/ct-to-adaptive-octree/issues).
+- **Citation Metadata:** Machine-readable metadata is provided in [CITATION.cff](CITATION.cff).
 
 This project is licensed under the [MIT License](LICENSE).
 
