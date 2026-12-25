@@ -1,21 +1,14 @@
 # End-to-End Clinical CT to Adaptive 3D Octree Pipeline (Python + MATLAB)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Validated%20End--to--End-brightgreen" alt="Status" width="82%"/>
+  <img src="https://img.shields.io/badge/Status-Validated%20End--to--End-brightgreen" alt="Status"/>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python"/>
+  <img src="https://img.shields.io/badge/MATLAB-R2020b%2B-0076A8?logo=mathworks&logoColor=white" alt="MATLAB"/>
+  <img src="https://img.shields.io/badge/Octree-Morton%20Hash%20%7C%2026--Nbr%202%3A1-blue" alt="Octree"/>
+  <img src="https://img.shields.io/badge/Max%20Depth-10%20%281024%C2%B3%29-orange" alt="Max Depth"/>
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
 </p>
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python" width="82%"/>
-</p>
-<p align="center">
-  <img src="https://img.shields.io/badge/MATLAB-R2020b%2B-0076A8?logo=mathworks&logoColor=white" alt="MATLAB" width="82%"/>
-</p>
-<p align="center">
-  <img src="https://img.shields.io/badge/Octree-Morton%20Hash%20%7C%2026--Nbr%202%3A1-blue" alt="Octree" width="82%"/>
-</p>
-![Max Depth](https://img.shields.io/badge/Max%20Depth-10%20(1024%C2%B3)-orange)
-<p align="center">
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="License" width="82%"/>
-</p>
+
 A two-stage scientific pipeline that converts clinical CT volumes (`.nii`, `.nii.gz`) into millimeter-scale, watertight, outward-oriented binary STL meshes in **Python** (`bone_to_stl.py`), then partitions and validates them as 2:1-balanced, Morton-keyed adaptive 3D octrees up to depth 10 ($1024^3$) in **MATLAB** (`octree.m`).
 
 ## Abstract
